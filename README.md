@@ -307,7 +307,7 @@ from the instance-segmentation checkpoint of the same size and is meant for
 | [docs/fine_tuning.md](docs/fine_tuning.md)                   | Training, validation, AMP, EMA, dataset formats                         |
 | [docs/export.md](docs/export.md)                             | OpenVINO, ONNX, TorchScript, and TensorRT export                        |
 | [docs/deployment.md](docs/deployment.md)                     | Running exported models with ONNX Runtime, OpenVINO, LibTorch, Triton   |
-| [docs/training_cuda_openvino.md](docs/training_cuda_openvino.md) | End-to-end run on an NVIDIA GPU or an Intel machine with OpenVINO |
+| [docs/training_cuda_openvino.md](docs/training_cuda_openvino.md) | End-to-end run on an NVIDIA GPU or an Intel machine (CPU, or GPU with PyTorch XPU) |
 | [docs/cli.md](docs/cli.md)                                   | Command-line reference                                                  |
 | [docs/api_reference.md](docs/api_reference.md)               | Full Python API reference                                               |
 | [docs/troubleshooting.md](docs/troubleshooting.md)           | FAQ and fixes for common install, model, Docker, CUDA, and CLI problems |
