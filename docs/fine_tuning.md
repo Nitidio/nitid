@@ -701,6 +701,7 @@ Use this table as the authoritative reference for train-time arguments.
 | `callbacks` | `object \| dict \| None` | `None` | callback object or hook mapping | Optional lifecycle hooks for custom logging, experiment tracking, or other training-time integrations. |
 | `wandb` | `bool \| dict` | `False` | `True`, `False`, or WandB options | Enables the optional Weights & Biases integration. |
 | `mlflow` | `bool \| dict` | `False` | `True`, `False`, or MLflow options | Enables the optional MLflow integration. |
+| `export_on_end` | `str \| list[str] \| None` | `None` | `onnx`, `openvino`, `torchscript`, `tensorrt` (semantic: `onnx`, `openvino`) | Export `best.pth` (or `last.pth` if there is no best) into `<run dir>/export/` when training ends, at the training `imgsz`. Validated before training; requires `save=True`. A failed export warns and is reported in `metrics["export"]`; it never discards the training result. |
 
 Detection recipes use a D-FINE/DEIM-style transform profile: photometric
 distortion, zoom-out, IoU crop, horizontal flip, and final square resizing.
