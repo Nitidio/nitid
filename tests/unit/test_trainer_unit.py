@@ -2,12 +2,13 @@
 
 import itertools
 import math
+import warnings
 
 import pytest
 import torch
 import torch.nn as nn
 
-from dfine.trainer import DFINETrainer, FlatCosineLRScheduler, ModelEMA
+from dfine.trainer import DFINETrainer, FlatCosineLRScheduler, ModelEMA, _make_grad_scaler
 
 
 @pytest.fixture
@@ -867,3 +868,21 @@ def test_public_train_rejects_deim_for_non_detection_tasks(tiny_model):
 
     with pytest.raises(ValueError, match="detection-only"):
         model.train(data="missing.yaml", recipe="deim")
+
+
+def test_make_grad_scaler_emits_no_future_warning():
+    """Building the scaler must not trigger PyTorch's GradScaler deprecation warning."""
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", FutureWarning)
+        scaler = _make_grad_scaler()
+    assert hasattr(scaler, "scale")
+    assert hasattr(scaler, "unscale_")
+
+
+def test_make_grad_scaler_falls_back_on_old_torch(monkeypatch):
+    """Without ``torch.amp.GradScaler`` (torch < 2.3) the legacy class is used."""
+    monkeypatch.delattr(torch.amp, "GradScaler", raising=False)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        scaler = _make_grad_scaler()
+    assert isinstance(scaler, torch.cuda.amp.GradScaler)

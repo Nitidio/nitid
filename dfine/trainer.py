@@ -28,6 +28,20 @@ from dfine.utils.logging import LOGGER
 TrainerCallback = Callable[..., object]
 
 
+def _make_grad_scaler() -> torch.amp.GradScaler:
+    """Build a CUDA ``GradScaler`` without triggering PyTorch deprecation warnings.
+
+    ``torch.cuda.amp.GradScaler`` is deprecated since PyTorch 2.4 in favour of
+    ``torch.amp.GradScaler("cuda")``, which only exists from PyTorch 2.3. The
+    project still supports ``torch>=2.1``, so fall back to the old class when the
+    new one is missing.
+    """
+    new_scaler = getattr(torch.amp, "GradScaler", None)
+    if new_scaler is not None:
+        return new_scaler("cuda")
+    return torch.cuda.amp.GradScaler()  # type: ignore[return-value]
+
+
 def _as_float(value: object, default: float = 0.0) -> float:
     if isinstance(value, (int, float)):
         return float(value)
@@ -244,7 +258,7 @@ class DFINETrainer:
         self.optimizer: object | None = None
         self.scheduler: object | None = None
         self.criterion: object | None = None
-        self.scaler: torch.cuda.amp.GradScaler | None = None
+        self.scaler: torch.amp.GradScaler | None = None
         self.ema_model: ModelEMA | None = None
         self.train_args: dict[str, object] = {}
         self.start_epoch = 0
@@ -620,7 +634,7 @@ class DFINETrainer:
         if amp and not is_cuda:
             LOGGER.warning("amp=True ignored — AMP requires a CUDA device, got %s", self.device)
             amp = False
-        scaler = torch.cuda.amp.GradScaler() if amp else None
+        scaler = _make_grad_scaler() if amp else None
         device_type = self.device.split(":")[0]  # "cuda" or "cpu"
         self.scaler = scaler
 

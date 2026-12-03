@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Training with `amp=True` no longer prints PyTorch's `torch.cuda.amp.GradScaler` `FutureWarning` at start-up. The trainer now builds the scaler with `torch.amp.GradScaler("cuda")` and falls back to the legacy class on PyTorch < 2.3, which the `torch>=2.1` requirement still allows.
+
 ## [0.10.0] - 2026-11-23
 
 Nitid Studio, the web app ("Nitid app"), now lives inside nitid: `pip install "nitid[studio]"` and
