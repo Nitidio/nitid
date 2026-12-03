@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-12-03
+
+Training can now export its best checkpoint when it ends (`export_on_end`), and `train(device=...)` works
+when the device differs from the one the model was loaded on, so `nitid train device=xpu` trains on Intel
+GPUs with PyTorch XPU. The training guide gains that Intel GPU path, tested on an Arc integrated GPU.
+
 ### Added
 
 - `train(export_on_end=...)` (and `nitid train export_on_end=onnx`) exports `best.pth` to the requested format(s) when training ends, into `<run dir>/export/`. It accepts one format or a list (`onnx`, `openvino`, `torchscript`, `tensorrt`). Formats are validated before training starts and need `save=True`. If an export fails, training still returns its metrics, a `RuntimeWarning` is raised, and `metrics["export"]` maps each format to its path or to `error: <message>`.
@@ -236,7 +242,8 @@ from now on.
   default `runs/mlflow` is stored as SQLite instead of MLflow's file store,
   which MLflow 3 refuses by default.
 
-[Unreleased]: https://github.com/Nitidio/nitid/compare/v0.10.0...HEAD
+[Unreleased]: https://github.com/Nitidio/nitid/compare/v0.10.1...HEAD
+[0.10.1]: https://github.com/Nitidio/nitid/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/Nitidio/nitid/compare/v0.9.6...v0.10.0
 [0.9.6]: https://github.com/Nitidio/nitid/compare/v0.9.5...v0.9.6
 [0.9.5]: https://github.com/Nitidio/nitid/compare/v0.9.4...v0.9.5
