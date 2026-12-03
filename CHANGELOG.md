@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Docs: the CUDA and OpenVINO guide is now "Training on CUDA and Intel machines" and has a new, experimental Path C for training on Intel GPUs (integrated or discrete) with PyTorch XPU. It has not been run on Intel hardware yet. The page keeps its address (`training_cuda_openvino.md`).
+- Docs: the CUDA and OpenVINO guide is now "Training on CUDA and Intel machines" and has a new, experimental Path C for training on Intel GPUs (integrated or discrete) with PyTorch XPU. It has been run on the integrated Arc GPU of a Core Ultra 5 225H, about four times faster than that machine's CPU; the install commands need `--no-config` and `--no-sources`, and Troubleshooting covers a Level Zero loader that does not find the GPU driver. The page keeps its address (`training_cuda_openvino.md`).
 - Docs: the roadmap names Intel Geti as one external option for annotation.
 
 ## [0.10.0] - 2026-11-23

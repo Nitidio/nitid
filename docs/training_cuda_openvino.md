@@ -10,8 +10,8 @@ run the exported model. It covers three machines:
   PyTorch. The trained model then runs through OpenVINO Runtime on the Intel
   CPU, integrated GPU, or NPU.
 - **Path C, Intel GPU (experimental).** Training runs on an Intel GPU, discrete
-  or integrated, through PyTorch's `xpu` device. Not yet run as part of this
-  guide: see [Verification status](#verification-status).
+  or integrated, through PyTorch's `xpu` device. Run on the integrated Arc GPU of
+  a Core Ultra 5 225H; see [Verification status](#verification-status).
 
 The runs are deliberately tiny (160 images, 1–2 epochs). They check that every
 step works on the machine; they do not produce a useful model.
@@ -22,15 +22,14 @@ OpenVINO is an inference runtime. In nitid it is used in two places:
 
 | Operation | Where it runs |
 |-----------|---------------|
-| `train()` | PyTorch: an NVIDIA GPU (`device="cuda"`) or the CPU (`device="cpu"`) |
+| `train()` | PyTorch: an NVIDIA GPU (`device="cuda"`), an Intel GPU (`device="xpu"`, Path C), or the CPU (`device="cpu"`) |
 | `val()` | PyTorch, same devices as training |
 | `export(format="openvino")` | PyTorch traces the model, OpenVINO converts it to IR (`.xml` + `.bin`) |
 | `predict()` / `track()` with `backend="openvino"` | OpenVINO Runtime on `"CPU"`, `"GPU"` (Intel integrated GPU), or `"NPU"` |
 
 Training on an Intel GPU does not use OpenVINO. It uses PyTorch's own `xpu`
 backend ([Path C](#path-c-intel-gpu-with-pytorch-xpu-experimental)), which needs
-a different PyTorch build from the one `uv.lock` installs, and nitid's trainer has
-not been run on it yet. Training on the Intel NPU is not supported: the PyTorch
+a different PyTorch build from the one `uv.lock` installs. Training on the Intel NPU is not supported: the PyTorch
 XPU guide covers GPUs only. Without Path C, training on an Intel machine runs on
 the CPU and is slow, so keep the model small (`nitid1s`) and the dataset small.
 
@@ -524,12 +523,12 @@ device, including the integrated GPU of Core Ultra processors. This is
 independent of OpenVINO: OpenVINO is still what you use to run the trained model
 (B5 to B7).
 
-> **Status.** Everything in this path follows the
-> [PyTorch XPU guide](https://docs.pytorch.org/docs/2.15/notes/get_start_xpu.html)
-> and a reading of nitid's trainer. It has **not been run** with nitid on an Intel
-> GPU. The trainer ignores `amp=True` on non-CUDA devices (it logs a warning), so
-> this path trains in FP32. If a step fails, please open an issue with the output of
-> `nitid bugreport`.
+> **Status.** Steps C2 to C5 were run with PyTorch 2.15.0+xpu on the integrated
+> Arc 140T GPU of a Core Ultra 5 225H (Ubuntu 26.04, 2026-12-03). It is still
+> experimental: only one GPU has been tried, the trainer ignores `amp=True` on
+> non-CUDA devices (it logs a warning), so this path trains in FP32, and the CLI
+> variant of C4 fails until [#68](https://github.com/Nitidio/nitid/issues/68) is
+> fixed. If a step fails, please open an issue with the output of `nitid bugreport`.
 
 ### C1. Prerequisites
 
@@ -547,13 +546,19 @@ The PyTorch that `uv.lock` pins is a CUDA build with no `xpu` device, and
 
 ```bash
 uv venv --python 3.12 .venv-xpu && source .venv-xpu/bin/activate
-uv pip install torch torchvision --index-url https://download.pytorch.org/whl/xpu
-uv pip install -e ".[train,openvino]"
+uv pip install --no-config torch torchvision --index-url https://download.pytorch.org/whl/xpu
+uv pip install --no-sources -e ".[train,openvino]"
 ```
 
 The first command installs the stable XPU wheels listed in the PyTorch guide; the
 second adds nitid from the clone and keeps that PyTorch, because nitid only
 requires `torch>=2.1`. Do not prefix the commands below with `uv run`.
+
+Both flags matter. Inside the clone, `uv pip` reads the `[tool.uv]` settings in
+`pyproject.toml`: without `--no-config` the first command resolves PyTorch from
+PyPI (a CUDA build), and without `--no-sources` the second replaces the XPU build
+with the CUDA one. Check that `python -c "import torch; print(torch.__version__)"`
+ends in `+xpu`.
 
 ### C3. Check the GPU
 
@@ -561,8 +566,9 @@ requires `torch>=2.1`. Do not prefix the commands below with `uv run`.
 python -c "import torch; print(torch.xpu.is_available(), torch.xpu.get_device_name(0))"
 ```
 
-It must print `True` and the GPU name. If it prints `False`, check the Intel GPU
-driver installation, as the PyTorch guide advises.
+It must print `True` and the GPU name, for example `True Intel(R) Arc(TM) Graphics`.
+If it prints `False` or raises `No XPU devices are available`, see
+[Troubleshooting](#torchxpuis_available-returns-false-or-attributeerror-module-torch-has-no-attribute-xpu).
 
 ### C4. Train
 
@@ -588,7 +594,16 @@ EOF
 python train_xpu.py
 ```
 
-Command line:
+On the Arc 140T of a Core Ultra 5 225H, the two epochs over the 128 training
+images took about 100 seconds: about 1.15 seconds per batch of 4 images, roughly
+four times faster than the same machine's CPU in B3. After two epochs mAP50-95 was
+0.57 on the 32 validation images. The first batch is slower (about 8 seconds)
+while the GPU kernels compile. A warning that `grid_sampler_2d_backward_xpu does not
+have a deterministic implementation` is expected and harmless.
+
+Command line (fails until [#68](https://github.com/Nitidio/nitid/issues/68) is
+fixed: the CLI loads the model on the CPU and only the batches go to the GPU; use
+the Python script above meanwhile):
 
 ```bash
 nitid train model=nitid1s task=detect \
@@ -597,7 +612,9 @@ nitid train model=nitid1s task=detect \
 ```
 
 Start with `batch=4` and raise it while the GPU memory allows. An integrated GPU
-shares system RAM, so it may need a lower value than the CPU run in B3.
+shares system RAM, so it may need a lower value than the CPU run in B3. The `mem=`
+value in the training log is GPU memory only on CUDA; on XPU it is the peak RAM of
+the Python process.
 
 Two PyTorch notes that matter here:
 
@@ -612,6 +629,10 @@ Run the same steps as B4 and B5 with `device="xpu"` in `NITID(...)`, using the
 checkpoint `runs/train/xpu-smoke/best.pth`. The checkpoint is a normal nitid
 `.pth`, so you can also validate and export it on the CPU (`device="cpu"`) and run
 it through OpenVINO as in B6 and B7.
+
+On the test machine, validating the 32 images took about 11 seconds on the GPU and
+15 seconds on the CPU, with the same mAP, and the predicted boxes matched to within
+0.001 pixels. Export the model on the CPU, as in B5.
 
 ## Where the outputs go
 
@@ -697,8 +718,24 @@ package pulled in `opencv-python`. See
 
 The second error means the PyTorch in the environment has no XPU support: it is
 the locked CUDA build or a CPU-only wheel. Create the environment from C2 and run
-`python` from it, not `uv run`. If the attribute exists but the call returns
-`False`, the Intel GPU driver is missing or not loaded; follow the prerequisites
+`python` from it, not `uv run`. `Torch not compiled with XPU enabled` has the same
+cause: `torch.__version__` does not end in `+xpu`, usually because the C2 commands
+ran without `--no-config` or `--no-sources`.
+
+If the attribute exists but the call returns `False`, or `torch.xpu.get_device_name(0)`
+raises `RuntimeError: No XPU devices are available`, PyTorch cannot reach the GPU
+through Level Zero. First check that `clinfo -l` lists the GPU and that your user is
+in the `render` group. If it does and PyTorch still sees no GPU, the Level Zero
+loader may not be finding the GPU driver. That happened on Ubuntu 26.04 with the
+Intel GPU packages from the 24.04 package source: the run with
+`UR_LOG_LEVEL_ZERO="level:debug;output:stderr"` showed `zeInit failed with
+ZE_RESULT_ERROR_UNINITIALIZED`. Point the loader at the driver explicitly:
+
+```bash
+export ZE_ENABLE_ALT_DRIVERS=libze_intel_gpu.so.1
+```
+
+Otherwise the Intel GPU driver is missing or not loaded; follow the prerequisites
 in the PyTorch XPU guide.
 
 ### `OpenVINO is not installed`
@@ -750,6 +787,6 @@ prints `OpenVINO IR export saved to ...`.
 | Validation, prediction, ONNX and OpenVINO export | Run on the CPU |
 | `backend="openvino"` on `"CPU"`, `"GPU"`, `"NPU"`, and the standalone IR script | Run on the Core Ultra 5 225H (Arc iGPU, AI Boost NPU) |
 | Instance segmentation: CPU training, OpenVINO export, `backend="openvino"` on `"GPU"` | Run, one epoch on 16 images |
-| Intel GPU training with PyTorch XPU (Path C) | Not run: no PyTorch XPU environment was available. Install, device selection and caveats come from the PyTorch 2.15 XPU guide; the AMP behaviour from reading `dfine/trainer.py` |
+| Intel GPU training with PyTorch XPU (Path C) | C2 to C5 run on the Core Ultra 5 225H (Arc 140T iGPU, Ubuntu 26.04, PyTorch 2.15.0+xpu, 2026-12-03) with the Python API; needed `ZE_ENABLE_ALT_DRIVERS` (see Troubleshooting). The CLI variant fails ([#68](https://github.com/Nitidio/nitid/issues/68)). Not run on a discrete Arc GPU or on Windows |
 | CUDA training and inference | Not run: no NVIDIA GPU was available. Commands follow the same API |
 | Driver installation on a fresh machine (NVIDIA, Intel GPU, Intel NPU) | Not run: the test machine already had the drivers |
