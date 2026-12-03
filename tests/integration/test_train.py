@@ -823,3 +823,41 @@ def test_train_without_export_on_end_has_no_export_key(tiny_checkpoint, tiny_dat
 
     assert "export" not in metrics
     assert not (tmp_path / "no-export" / "export").exists()
+
+
+def _accelerators() -> list[str]:
+    devices = []
+    if torch.cuda.is_available():
+        devices.append("cuda")
+    xpu = getattr(torch, "xpu", None)
+    if xpu is not None and xpu.is_available():
+        devices.append("xpu")
+    return devices
+
+
+@pytest.mark.skipif(not _accelerators(), reason="no CUDA or XPU device available")
+@pytest.mark.parametrize("device", _accelerators() or ["none"])
+def test_train_on_accelerator_with_model_loaded_on_cpu(
+    device, tiny_checkpoint, tiny_dataset, tmp_path
+):
+    """train(device=...) must move a CPU-loaded model to that device (#68)."""
+    from dfine import DFINE
+
+    model = DFINE(tiny_checkpoint, device="cpu", verbose=False)
+    model.train(
+        data=tiny_dataset,
+        epochs=1,
+        imgsz=64,
+        batch=2,
+        amp=False,
+        plots=False,
+        device=device,
+        project=str(tmp_path),
+        name="accelerator",
+        verbose=False,
+    )
+
+    assert next(model._model.parameters()).device.type == device
+    assert model.device.split(":")[0] == device
+    results = model.predict(np.zeros((64, 64, 3), dtype=np.uint8))
+    assert len(results) == 1
