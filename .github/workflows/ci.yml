@@ -97,6 +97,36 @@ jobs:
       - name: Run mypy
         run: uv run mypy dfine/ nitid/ tools/ scripts/
 
+  optional-extras:
+    name: Optional extras (OpenVINO, tracking, MLflow)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      # These extras are not installed by the main test job, so their tests are skipped there.
+      - name: Install dependencies
+        run: uv sync --extra dev --extra train --extra studio --extra track --extra openvino --extra mlflow
+
+      - name: Run the tests that need the extras
+        run: |
+          uv run pytest \
+            tests/unit/test_openvino_runtime.py \
+            tests/unit/test_benchmark_openvino.py \
+            tests/unit/test_tracking.py \
+            tests/unit/test_mlflow_integration.py \
+            tests/integration/test_export.py \
+            tests/integration/test_predict.py \
+            tests/integration/test_predict_openvino.py \
+            tests/integration/test_model_concurrency.py
+
   studio-ui:
     name: Studio UI (Node 22)
     runs-on: ubuntu-latest

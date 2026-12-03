@@ -34,12 +34,21 @@ caused by a missing extra is also a skip in CI.
 | --- | --- | --- | --- |
 | No NVIDIA GPU (`CUDA`) | 1 + 3 + 2 (half inference, training on CUDA) | No: the runners have no GPU | Needs a CUDA machine |
 | No CUDA or XPU device | 1 (`test_train.py`) | No | Needs a CUDA or Intel XPU machine |
-| `openvino` not installed | 9 (export, predict, concurrency) | **No** | `uv sync --extra openvino` |
+| `openvino` not installed | 9 (export, predict, concurrency) | Yes, in the `optional-extras` job | `uv sync --extra openvino` |
 | `tensorrt` not installed | 3 (export) | No: needs an NVIDIA environment | Needs TensorRT |
-| `trackers` not installed | 3 + 3 (tracking, predict) | **No** | `uv sync --extra track` |
-| `mlflow` not installed | 1 | **No** | `uv sync --extra mlflow` |
+| `trackers` not installed | 3 + 3 (tracking, predict) | Yes, in the `optional-extras` job | `uv sync --extra track` |
+| `mlflow` not installed | 1 | Yes, in the `optional-extras` job | `uv sync --extra mlflow` |
 | `gradio` not installed | 1 (`spaces/demo`) | **No** | `pip install gradio` (not an extra) |
 | `studio/node_modules` missing | 1 (`test_publish_models.py`) | Depends on the job | `pnpm install` in `studio/` |
 
-The rows in bold are code paths with tests that nobody runs automatically. The OpenVINO, tracking
-and MLflow ones can run on a normal CI runner; they only need their extras installed.
+The `optional-extras` job in `ci.yml` installs the `track`, `openvino` and `mlflow` extras on one Python
+version and runs the test files that use them. Gradio (`spaces/demo`) is not an extra and still has no
+CI job; CUDA, TensorRT and XPU tests need hardware CI does not have.
+
+## OpenVINO precision
+
+With the extras installed, `tests/integration/test_predict_openvino.py` failed on a CPU with AMX/AVX512-BF16:
+OpenVINO compiled the model in bfloat16 by default and the logits differed from PyTorch by 0.02
+(1e-6 with `INFERENCE_PRECISION_HINT=f32`). The parity test now pins float32. Whether `nitid` should
+expose the precision for `backend="openvino"` is an open product question, because bfloat16 is faster
+and slightly less exact.
