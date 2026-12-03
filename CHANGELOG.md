@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `train(device=...)` and `nitid train device=...` no longer fail on the first batch when the device differs from the one the model was loaded on (for example `device=xpu`, `device=cpu` on a CUDA machine, or `cuda:1`). The model now moves to the training device and stays there for later `predict()`, `val()` and `export()` calls (#68).
 - Training with `amp=True` no longer prints PyTorch's `torch.cuda.amp.GradScaler` `FutureWarning` at start-up. The trainer now builds the scaler with `torch.amp.GradScaler("cuda")` and falls back to the legacy class on PyTorch < 2.3, which the `torch>=2.1` requirement still allows.
 
 ## [0.10.0] - 2026-11-23
