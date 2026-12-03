@@ -88,7 +88,7 @@ labels, boxes, scores = (result[name] for name in ("labels", "boxes", "scores"))
 
 nitid can also run the IR itself: `NITID(..., backend="openvino")` predicts with
 OpenVINO Runtime through the usual API. The
-[CUDA and OpenVINO guide](training_cuda_openvino.md) runs the whole path, from
+[CUDA and Intel guide](training_cuda_openvino.md) runs the whole path, from
 training on a GPU to inference on an Intel machine.
 
 ### Measuring latency and accuracy on Intel hardware

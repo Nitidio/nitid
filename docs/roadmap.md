@@ -55,7 +55,7 @@ validation metrics, export coverage where realistic, tests, and documentation.
 | Becoming a general YOLO model zoo | Not planned unless a future optional adapter is justified by measured demand. |
 | Automatic batch sizing | Not planned for now. |
 | Quantization and mobile runtimes | Important for edge deployment, but each target needs a tested support plan. |
-| Annotation tools and dataset doctors | Prefer external specialist tools unless a tight nitid workflow emerges. |
+| Annotation tools and dataset doctors | Prefer external specialist tools unless a tight nitid workflow emerges. One option is [Intel Geti](https://github.com/open-edge-platform/geti) ([docs](https://docs.geti.intel.com/)), an open-source platform with annotation tools, including AI-assisted labeling. |
 | New tasks | Require an implementation, metrics, export story, tests, docs, and a clear reason to belong here. |
 
 ## Current status

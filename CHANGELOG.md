@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Docs: the CUDA and OpenVINO guide is now "Training on CUDA and Intel machines" and has a new, experimental Path C for training on Intel GPUs (integrated or discrete) with PyTorch XPU. It has not been run on Intel hardware yet. The page keeps its address (`training_cuda_openvino.md`).
+- Docs: the roadmap names Intel Geti as one external option for annotation.
+
 ## [0.10.0] - 2026-11-23
 
 Nitid Studio, the web app ("Nitid app"), now lives inside nitid: `pip install "nitid[studio]"` and

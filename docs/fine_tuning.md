@@ -1,8 +1,8 @@
 # Fine-tuning
 
 For a step-by-step run from a fresh machine, on an NVIDIA GPU or on an Intel
-machine with OpenVINO, see
-[Training on CUDA and OpenVINO machines](training_cuda_openvino.md).
+machine (CPU, or GPU with PyTorch XPU), see
+[Training on CUDA and Intel machines](training_cuda_openvino.md).
 
 ## Requirements
 
