@@ -256,6 +256,8 @@ Options:
   close_mosaic=INT    Disable mosaic for the final N epochs (default: 10)
   wandb=BOOL          Enable Weights & Biases logging (default: false)
   mlflow=BOOL         Enable MLflow logging (default: false)
+  export_on_end=FMT   Export best.pth when training ends: onnx, openvino, torchscript,
+                      tensorrt, or a list, e.g. export_on_end=[onnx,openvino]
   verbose=BOOL        Print training progress (default: true)
   --report            Tee stdout/stderr and environment details to a bug-report log
 

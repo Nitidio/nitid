@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `train(export_on_end=...)` (and `nitid train export_on_end=onnx`) exports `best.pth` to the requested format(s) when training ends, into `<run dir>/export/`. It accepts one format or a list (`onnx`, `openvino`, `torchscript`, `tensorrt`). Formats are validated before training starts and need `save=True`. If an export fails, training still returns its metrics, a `RuntimeWarning` is raised, and `metrics["export"]` maps each format to its path or to `error: <message>`.
+
 ### Fixed
 
 - Training with `amp=True` no longer prints PyTorch's `torch.cuda.amp.GradScaler` `FutureWarning` at start-up. The trainer now builds the scaler with `torch.amp.GradScaler("cuda")` and falls back to the legacy class on PyTorch < 2.3, which the `torch>=2.1` requirement still allows.

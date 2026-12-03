@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import copy
 import threading
+import warnings
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable, Generator, TypeVar, Union, cast
 
@@ -35,6 +36,42 @@ def _resolve_train_option(value: _T | _DefaultTrainOption, default: _T) -> _T:
     if value is _TRAIN_DEFAULT:
         return default
     return cast(_T, value)
+
+
+_EXPORT_FORMATS = ("onnx", "openvino", "torchscript", "tensorrt")
+_SEMANTIC_EXPORT_FORMATS = ("onnx", "openvino")
+
+
+def _normalize_export_on_end(
+    value: str | list[str] | tuple[str, ...] | None, *, task: str
+) -> list[str]:
+    """Validate ``export_on_end`` and return the unique formats in request order.
+
+    Runs before training starts so a typo or an unsupported format fails
+    immediately instead of after hours of GPU time.
+    """
+    if value is None:
+        return []
+    items = [value] if isinstance(value, str) else list(value)
+    formats: list[str] = []
+    for item in items:
+        if not isinstance(item, str):
+            raise TypeError(
+                f"export_on_end must be a format name or a list of names, got {type(item).__name__}"
+            )
+        fmt = item.lower()
+        if fmt not in _EXPORT_FORMATS:
+            raise ValueError(
+                f"Unsupported export_on_end format: {item!r}. Choose: {', '.join(_EXPORT_FORMATS)}"
+            )
+        if task == "semantic" and fmt not in _SEMANTIC_EXPORT_FORMATS:
+            raise ValueError(
+                "Semantic segmentation currently supports export_on_end formats "
+                "'onnx' and 'openvino' only"
+            )
+        if fmt not in formats:
+            formats.append(fmt)
+    return formats
 
 
 class DFINE:
@@ -282,12 +319,26 @@ class DFINE:
         callbacks: object | None = None,
         wandb: bool | dict[str, Any] = False,
         mlflow: bool | dict[str, Any] = False,
+        export_on_end: str | list[str] | None = None,
     ) -> dict:
-        """Fine-tune on a custom dataset. Returns final metrics plus per-epoch history."""
+        """Fine-tune on a custom dataset. Returns final metrics plus per-epoch history.
+
+        ``export_on_end`` (a format name or a list: ``onnx``, ``openvino``,
+        ``torchscript``, ``tensorrt``) exports ``best.pth`` once training ends,
+        into ``<run dir>/export/``. The formats are validated before training
+        starts and require ``save=True``. An export failure is reported as a
+        warning and in ``metrics["export"]``; it never discards the training
+        result.
+        """
         if self._backend == "openvino":
             raise ValueError(
                 "train() requires backend='torch' — the openvino backend is inference-only"
             )
+        export_formats = _normalize_export_on_end(
+            export_on_end, task=str(getattr(self, "_task", "detect"))
+        )
+        if export_formats and not save:
+            raise ValueError("export_on_end requires save=True: it exports the saved best.pth")
         from dfine.nn.transfer import adapt_model_to_classes
         from dfine.trainer import DFINETrainer
         from dfine.training_recipes import (
@@ -448,11 +499,72 @@ class DFINE:
                 mlflow=mlflow,
             )
             self._invalidate_deployed_cache()
+            if export_formats:
+                metrics["export"] = self._export_after_training(
+                    trainer.save_dir, export_formats, imgsz=imgsz, device=device
+                )
             return metrics
         except BaseException as error:
             self._invalidate_deployed_cache()
             trainer._handle_train_error(error)
             raise
+
+    def _export_after_training(
+        self,
+        run_dir: Path | None,
+        formats: list[str],
+        *,
+        imgsz: int,
+        device: str | None,
+    ) -> dict[str, str]:
+        """Export the run's ``best.pth`` (or ``last.pth``) to ``<run_dir>/export/``.
+
+        Returns ``{format: path}``; a failed format maps to ``"error: <message>"``
+        and raises a warning instead of an exception.
+        """
+        results: dict[str, str] = {}
+        checkpoint = None
+        if run_dir is not None:
+            for candidate in (run_dir / "best.pth", run_dir / "last.pth"):
+                if candidate.exists():
+                    checkpoint = candidate
+                    break
+        if checkpoint is None or run_dir is None:
+            message = "error: no best.pth or last.pth found in the run directory"
+            warnings.warn(f"export_on_end skipped: {message}", RuntimeWarning, stacklevel=3)
+            return dict.fromkeys(formats, message)
+        try:
+            exporter_model = DFINE(
+                checkpoint,
+                task=self.task,
+                device=device or self._device_str,
+                verbose=False,
+            )
+        except Exception as error:  # noqa: BLE001 - training result must survive
+            warnings.warn(
+                f"export_on_end could not load {checkpoint}: {error}",
+                RuntimeWarning,
+                stacklevel=3,
+            )
+            return dict.fromkeys(formats, f"error: {error}")
+        for fmt in formats:
+            try:
+                path = exporter_model.export(
+                    format=fmt,
+                    imgsz=imgsz,
+                    save_dir=run_dir / "export",
+                    exist_ok=True,
+                    verbose=False,
+                )
+                results[fmt] = str(path)
+            except Exception as error:  # noqa: BLE001 - one bad format must not hide the rest
+                warnings.warn(
+                    f"export_on_end failed for format {fmt!r}: {error}",
+                    RuntimeWarning,
+                    stacklevel=3,
+                )
+                results[fmt] = f"error: {error}"
+        return results
 
     def add_callback(self, event: str, callback: ModelCallback) -> None:
         """Register a persistent callback on the model."""
