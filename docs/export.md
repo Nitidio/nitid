@@ -17,6 +17,27 @@ task. To run the exported artifact outside nitid, see
 | Instance segmentation | yes | yes | yes | yes |
 | Semantic segmentation | yes | yes | no | no |
 
+## Export at the end of training
+
+Pass `export_on_end` to `train()` to get a standard-format file without a
+separate step:
+
+```python
+metrics = model.train(data="data.yaml", epochs=50, export_on_end=["onnx", "openvino"])
+print(metrics["export"])
+# {"onnx": "runs/train/exp/export/dfine_640.onnx",
+#  "openvino": "runs/train/exp/export/dfine_640.xml"}
+```
+
+```bash
+uv run nitid train model=nitid1s data=data.yaml export_on_end=onnx
+```
+
+The files come from `best.pth`, so the exported weights are the EMA weights of
+the best epoch. The `.pth` checkpoints remain the files to resume or fine-tune
+from; an ONNX file cannot resume training. Failed formats appear as
+`"error: <message>"` in `metrics["export"]`.
+
 ## ONNX
 
 ```python

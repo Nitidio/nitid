@@ -773,3 +773,53 @@ def test_train_with_amp_and_ema_cuda(tiny_checkpoint, tiny_dataset, tmp_path):
     )
     assert "loss" in metrics
     assert len(metrics["history"]) == 1
+
+
+def test_train_export_on_end_writes_onnx_matching_pytorch(tiny_checkpoint, tiny_dataset, tmp_path):
+    pytest.importorskip("onnx")
+    ort = pytest.importorskip("onnxruntime")
+    import json
+
+    import onnx
+
+    from dfine import DFINE
+
+    model = DFINE(tiny_checkpoint, device="cpu", verbose=False)
+    metrics = model.train(
+        data=tiny_dataset,
+        epochs=1,
+        batch=2,
+        project=str(tmp_path),
+        name="export-on-end",
+        export_on_end="onnx",
+        verbose=False,
+    )
+
+    onnx_path = tmp_path / "export-on-end" / "export" / "dfine_640.onnx"
+    assert metrics["export"] == {"onnx": str(onnx_path)}
+    assert onnx_path.exists()
+
+    proto = onnx.load(str(onnx_path), load_external_data=False)
+    meta = json.loads({p.key: p.value for p in proto.metadata_props}["nitid_meta"])
+    assert meta["names"] == {"0": "person", "1": "car"}
+
+    session = ort.InferenceSession(str(onnx_path), providers=["CPUExecutionProvider"])
+    outputs = session.run(None, {"images": np.zeros((1, 3, 640, 640), dtype=np.float32)})
+    assert len(outputs) == 3  # labels, boxes, scores
+
+
+def test_train_without_export_on_end_has_no_export_key(tiny_checkpoint, tiny_dataset, tmp_path):
+    from dfine import DFINE
+
+    model = DFINE(tiny_checkpoint, device="cpu", verbose=False)
+    metrics = model.train(
+        data=tiny_dataset,
+        epochs=1,
+        batch=2,
+        project=str(tmp_path),
+        name="no-export",
+        verbose=False,
+    )
+
+    assert "export" not in metrics
+    assert not (tmp_path / "no-export" / "export").exists()
