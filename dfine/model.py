@@ -7,8 +7,9 @@ from __future__ import annotations
 import copy
 import threading
 import warnings
+from collections.abc import Callable, Generator
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Callable, Generator, TypeVar, Union, cast
+from typing import TYPE_CHECKING, Any, TypeVar, cast
 
 import numpy as np
 import torch.nn as nn
@@ -19,7 +20,7 @@ from dfine.utils.device import resolve_device
 if TYPE_CHECKING:
     from dfine.tracking import ResultTracker
 
-Source = Union[str, Path, int, np.ndarray, list, FrameSource]
+Source = str | Path | int | np.ndarray | list | FrameSource
 ModelCallback = Callable[..., object]
 _T = TypeVar("_T")
 
@@ -765,7 +766,7 @@ class DFINE:
                     self._model(dummy)
             total_flops = sum(e.flops for e in prof.key_averages())
             gflops = total_flops / 1e9
-        except Exception:
+        except Exception:  # noqa: S110 - the FLOPs figure is optional
             pass
 
         result = {
@@ -887,7 +888,7 @@ class DFINE:
                 deploy_fn = getattr(deployed, "deploy", None)
                 if callable(deploy_fn) and not bool(getattr(deployed, "_deployed", False)):
                     deploy_fn()
-                    setattr(deployed, "_deployed", True)
+                    setattr(deployed, "_deployed", True)  # noqa: B010 - dynamic attribute on an nn.Module
                 self._deployed_model = deployed
                 self._deployed_model_device = target_device
             return self._deployed_model

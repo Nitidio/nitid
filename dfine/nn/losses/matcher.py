@@ -6,8 +6,6 @@ Copyright (c) 2024 The D-FINE Authors All Rights Reserved.
 Modified for integration into nitid in 2026.
 """
 
-from typing import Dict
-
 import numpy as np
 import torch
 import torch.nn as nn
@@ -86,7 +84,7 @@ class HungarianMatcher(nn.Module):
 
     def __init__(
         self,
-        weight_dict: Dict[str, float],
+        weight_dict: dict[str, float],
         use_focal_loss: bool = False,
         alpha: float = 0.25,
         gamma: float = 2.0,
@@ -107,7 +105,7 @@ class HungarianMatcher(nn.Module):
         )
 
     @torch.no_grad()
-    def forward(self, outputs: Dict[str, torch.Tensor], targets, return_topk=False):
+    def forward(self, outputs: dict[str, torch.Tensor], targets, return_topk=False):
         bs, num_queries = outputs["pred_logits"].shape[:2]
 
         # We flatten to compute the cost matrices in a batch

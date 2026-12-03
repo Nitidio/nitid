@@ -2,7 +2,6 @@
 
 import logging
 import math
-from typing import List
 
 import torch
 import torch.nn as nn
@@ -200,7 +199,7 @@ def deformable_attention_core_func_v2(
     value_spatial_shapes,
     sampling_locations: torch.Tensor,
     attention_weights: torch.Tensor,
-    num_points_list: List[int],
+    num_points_list: list[int],
     method="default",
 ):
     """

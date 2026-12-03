@@ -41,10 +41,11 @@ import random
 import sys
 import tempfile
 import zipfile
+from collections.abc import Sequence
 from copy import deepcopy
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Literal, Sequence
+from typing import Literal
 from urllib.parse import urlparse
 from urllib.request import urlretrieve
 
@@ -167,7 +168,7 @@ def _download_dataset_archive(
 
     with tempfile.TemporaryDirectory(prefix=".nitid-dataset-", dir=extract_dir) as tmp_dir:
         archive_path = Path(tmp_dir) / Path(urlparse(url).path).name
-        urlretrieve(url, archive_path)
+        urlretrieve(url, archive_path)  # noqa: S310 - the URL comes from the dataset registry
         if expected_sha256 is not None:
             digest = _file_sha256(archive_path)
             if digest != expected_sha256.lower():
@@ -1088,7 +1089,9 @@ def _slugify_relpath(path: Path) -> str:
 
 
 def _dataset_cache_dir(root: Path) -> Path:
-    root_hash = hashlib.sha1(str(root.resolve()).encode("utf-8")).hexdigest()[:12]
+    root_hash = hashlib.sha1(
+        str(root.resolve()).encode("utf-8"), usedforsecurity=False
+    ).hexdigest()[:12]
     return _nitid_cache_root() / "datasets" / root_hash
 
 

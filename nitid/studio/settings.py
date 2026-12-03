@@ -136,7 +136,7 @@ def parse_args(tokens: Sequence[str]) -> StudioSettings:
     values: dict[str, str] = {}
     no_browser = False
     for token in tokens:
-        if token == "--no-browser":
+        if token == "--no-browser":  # noqa: S105 - a CLI token, not a secret
             no_browser = True
             continue
         if "=" not in token:

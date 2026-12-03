@@ -14,9 +14,10 @@ Supported sources:
 from __future__ import annotations
 
 import time
+from collections.abc import Generator, Iterator
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Generator, Iterator
+from typing import Any
 from urllib.parse import quote, urlsplit, urlunsplit
 
 import cv2

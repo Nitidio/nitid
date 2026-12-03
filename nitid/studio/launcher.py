@@ -45,7 +45,7 @@ def missing_extra_modules() -> list[str]:
 
 def display_host(host: str) -> str:
     """Host to show in the URL: wildcard binds are reached through loopback."""
-    if host == "0.0.0.0":
+    if host == "0.0.0.0":  # noqa: S104 - compares with the wildcard, does not bind to it
         return "127.0.0.1"
     if host == "::":
         return "[::1]"

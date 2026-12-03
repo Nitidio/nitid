@@ -76,8 +76,10 @@ def check_node(
     raw = _version_of([node, "--version"], run)
     try:
         version = parse_version(raw)
-    except ValueError:
-        raise BuildError(f"Could not read the Node.js version (got {raw!r}).", EXIT_ENVIRONMENT)
+    except ValueError as exc:
+        raise BuildError(
+            f"Could not read the Node.js version (got {raw!r}).", EXIT_ENVIRONMENT
+        ) from exc
     if version[:2] < MIN_NODE:
         needed = ".".join(map(str, MIN_NODE))
         raise BuildError(f"Node.js >= {needed} is required, found {raw}.", EXIT_ENVIRONMENT)
