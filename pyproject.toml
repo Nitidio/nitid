@@ -140,8 +140,33 @@ line-length = 100
 target-version = "py310"
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I"]   # pycodestyle, pyflakes, isort
-ignore = ["E501"]                # line length handled by formatter
+select = [
+    "E", "F", "W", "I",  # pycodestyle, pyflakes, isort
+    "B",                 # flake8-bugbear: likely bugs
+    "UP",                # pyupgrade: modern syntax for the supported Python versions
+    "S",                 # flake8-bandit: security smells
+]
+ignore = [
+    "E501",  # line length handled by the formatter
+    "B905",  # zip() without strict=: 46 call sites, to be reviewed in a separate change
+    "S101",  # asserts here narrow types for mypy or state internal invariants; none validates input
+    "S311",  # random is used for data augmentation and sampling, never for secrets
+]
+
+[tool.ruff.lint.flake8-bugbear]
+# FastAPI parameter markers are meant to be called in defaults.
+extend-immutable-calls = ["fastapi.File", "fastapi.Form"]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests use bare assert, fixed fake secrets and throwaway subprocesses.
+"tests/**" = ["S104", "S105", "S106", "S108", "S603", "S607", "B007"]
+"studio/e2e/**" = ["S603", "S607"]
+"examples/**" = ["S603", "S607"]
+# Maintainer scripts and tools run commands they build themselves.
+"tools/**" = ["S603", "S607"]
+"scripts/**" = ["S603", "S607"]
+# Signatures copied from the upstream D-FINE/RT-DETR code use list defaults that are never mutated.
+"dfine/nn/architecture/**" = ["B006"]
 
 # ── mypy (type checking) ──────────────────────────────────────────────────────
 

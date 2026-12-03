@@ -155,7 +155,7 @@ def main() -> None:
         image_dir = output / "images" / split
         image_dir.mkdir(parents=True)
         for image in images:
-            urlretrieve(image["coco_url"], image_dir / image["file_name"])
+            urlretrieve(image["coco_url"], image_dir / image["file_name"])  # noqa: S310 - COCO annotation URLs
         ann_dir = output / "annotations"
         ann_dir.mkdir(exist_ok=True)
         description = f"COCO-mini {split}: subset of COCO 2017 val with redistributable licences"

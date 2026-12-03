@@ -8,10 +8,11 @@ import os
 import re
 import sys
 import traceback
+from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Iterator, TextIO, cast
+from typing import TextIO, cast
 
 from dfine.utils import runs
 

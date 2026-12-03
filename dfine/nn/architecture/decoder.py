@@ -14,7 +14,7 @@ import copy
 import functools
 import math
 from collections import OrderedDict
-from typing import Any, Dict, List, Optional, Tuple, Union, cast
+from typing import Any, cast
 
 import torch
 import torch.nn as nn
@@ -63,12 +63,12 @@ class MSDeformableAttention(nn.Module):
         embed_dim: int = 256,
         num_heads: int = 8,
         num_levels: int = 4,
-        num_points: Union[int, List[int]] = 4,
+        num_points: int | list[int] = 4,
         method: str = "default",
         offset_scale: float = 0.5,
     ) -> None:
         """Multi-Scale Deformable Attention"""
-        super(MSDeformableAttention, self).__init__()
+        super().__init__()
         self.embed_dim = embed_dim
         self.num_heads = num_heads
         self.num_levels = num_levels
@@ -133,7 +133,7 @@ class MSDeformableAttention(nn.Module):
         query: torch.Tensor,
         reference_points: torch.Tensor,
         value: torch.Tensor,
-        value_spatial_shapes: List[List[int]],
+        value_spatial_shapes: list[list[int]],
     ) -> torch.Tensor:
         """
         Args:
@@ -178,9 +178,7 @@ class MSDeformableAttention(nn.Module):
             sampling_locations = reference_points[:, :, None, :, :2] + offset
         else:
             raise ValueError(
-                "Last dim of reference_points must be 2 or 4, but get {} instead.".format(
-                    reference_points.shape[-1]
-                )
+                f"Last dim of reference_points must be 2 or 4, but get {reference_points.shape[-1]} instead."
             )
 
         output = self.ms_deformable_attn_core(
@@ -201,9 +199,9 @@ class TransformerDecoderLayer(nn.Module):
         n_levels: int = 4,
         n_points: int = 4,
         cross_attn_method: str = "default",
-        layer_scale: Optional[float] = None,
+        layer_scale: float | None = None,
     ) -> None:
-        super(TransformerDecoderLayer, self).__init__()
+        super().__init__()
         if layer_scale is not None:
             dim_feedforward = round(layer_scale * dim_feedforward)
             d_model = round(layer_scale * d_model)
@@ -236,7 +234,7 @@ class TransformerDecoderLayer(nn.Module):
         init.xavier_uniform_(self.linear1.weight)
         init.xavier_uniform_(self.linear2.weight)
 
-    def with_pos_embed(self, tensor: torch.Tensor, pos: Optional[torch.Tensor]) -> torch.Tensor:
+    def with_pos_embed(self, tensor: torch.Tensor, pos: torch.Tensor | None) -> torch.Tensor:
         return tensor if pos is None else tensor + pos
 
     def forward_ffn(self, tgt: torch.Tensor) -> torch.Tensor:
@@ -247,9 +245,9 @@ class TransformerDecoderLayer(nn.Module):
         target: torch.Tensor,
         reference_points: torch.Tensor,
         value: torch.Tensor,
-        spatial_shapes: List[List[int]],
-        attn_mask: Optional[torch.Tensor] = None,
-        query_pos_embed: Optional[torch.Tensor] = None,
+        spatial_shapes: list[list[int]],
+        attn_mask: torch.Tensor | None = None,
+        query_pos_embed: torch.Tensor | None = None,
     ) -> torch.Tensor:
         # self attention
         q = k = self.with_pos_embed(target, query_pos_embed)
@@ -275,7 +273,7 @@ class TransformerDecoderLayer(nn.Module):
 
 class Gate(nn.Module):
     def __init__(self, d_model: int) -> None:
-        super(Gate, self).__init__()
+        super().__init__()
         self.gate = nn.Linear(2 * d_model, 2 * d_model)
         bias = bias_init_with_prob(0.5)
         init.constant_(self.gate.bias, bias)
@@ -303,7 +301,7 @@ class Integral(nn.Module):
     """
 
     def __init__(self, reg_max: int = 32) -> None:
-        super(Integral, self).__init__()
+        super().__init__()
         self.reg_max = reg_max
 
     def forward(self, x: torch.Tensor, project: torch.Tensor) -> torch.Tensor:
@@ -315,7 +313,7 @@ class Integral(nn.Module):
 
 class LQE(nn.Module):
     def __init__(self, k: int, hidden_dim: int, num_layers: int, reg_max: int) -> None:
-        super(LQE, self).__init__()
+        super().__init__()
         self.k = k
         self.reg_max = reg_max
         self.reg_conf = MLP(4 * (k + 1), hidden_dim, 1, num_layers)
@@ -365,7 +363,7 @@ class MaskDecoder(nn.Module):
         Fused mask features at 1/4 resolution. Shape: (B, out_ch, H/4, W/4)
     """
 
-    def __init__(self, in_chs: List[int], out_ch: int = 256) -> None:
+    def __init__(self, in_chs: list[int], out_ch: int = 256) -> None:
         super().__init__()
         n_groups = 32
         # 1x1 proj for each backbone level
@@ -386,7 +384,7 @@ class MaskDecoder(nn.Module):
     def _reset_parameters(self) -> None:
         init.kaiming_normal_(self.up_conv.weight, mode="fan_out", nonlinearity="relu")
 
-    def forward(self, feats: List[torch.Tensor]) -> torch.Tensor:
+    def forward(self, feats: list[torch.Tensor]) -> torch.Tensor:
         # feats: PAN features [F_s8, F_s16, F_s32] from HybridEncoder's outs
         # Take the biggest resolution feature as the base
         f0 = self.bn[0](self.lateral[0](feats[0]))  # (B, out_ch, H/8, W/8)
@@ -426,9 +424,9 @@ class SemSegDecoder(nn.Module):
     def __init__(
         self,
         num_classes: int,
-        feat_channels: List[int],
+        feat_channels: list[int],
         mask_dim: int = 256,
-        mask_low_level_ch: Optional[int] = None,
+        mask_low_level_ch: int | None = None,
         neck_dim: int = 128,
         dropout: float = 0.1,
         aux: bool = True,
@@ -467,10 +465,10 @@ class SemSegDecoder(nn.Module):
 
     def forward(
         self,
-        feats: List[torch.Tensor],
-        targets: Optional[List[Dict[str, torch.Tensor]]] = None,
-        low_level_feat: Optional[torch.Tensor] = None,
-    ) -> Dict[str, torch.Tensor]:
+        feats: list[torch.Tensor],
+        targets: list[dict[str, torch.Tensor]] | None = None,
+        low_level_feat: torch.Tensor | None = None,
+    ) -> dict[str, torch.Tensor]:
         del targets
         mask_features = list(feats)
         if low_level_feat is not None:
@@ -514,7 +512,7 @@ class TransformerDecoder(nn.Module):
         eval_idx: int = -1,
         layer_scale: int = 2,
     ) -> None:
-        super(TransformerDecoder, self).__init__()
+        super().__init__()
         self.hidden_dim = hidden_dim
         self.num_layers = num_layers
         self.layer_scale = layer_scale
@@ -532,11 +530,11 @@ class TransformerDecoder(nn.Module):
     def value_op(
         self,
         memory: torch.Tensor,
-        value_proj: Optional[nn.Module],
-        value_scale: Optional[int],
-        memory_mask: Optional[torch.Tensor],
-        memory_spatial_shapes: List[List[int]],
-    ) -> Tuple[torch.Tensor, ...]:
+        value_proj: nn.Module | None,
+        value_scale: int | None,
+        memory_mask: torch.Tensor | None,
+        memory_spatial_shapes: list[list[int]],
+    ) -> tuple[torch.Tensor, ...]:
         """
         Preprocess values for MSDeformableAttention.
         """
@@ -560,7 +558,7 @@ class TransformerDecoder(nn.Module):
         target: torch.Tensor,
         ref_points_unact: torch.Tensor,
         memory: torch.Tensor,
-        spatial_shapes: List[List[int]],
+        spatial_shapes: list[list[int]],
         bbox_head: nn.ModuleList,
         score_head: nn.ModuleList,
         query_pos_head: nn.Module,
@@ -568,17 +566,17 @@ class TransformerDecoder(nn.Module):
         integral: Integral,
         up: torch.Tensor,
         reg_scale: torch.Tensor,
-        attn_mask: Optional[torch.Tensor] = None,
-        memory_mask: Optional[torch.Tensor] = None,
+        attn_mask: torch.Tensor | None = None,
+        memory_mask: torch.Tensor | None = None,
         return_queries: bool = False,
-    ) -> Tuple[
+    ) -> tuple[
         torch.Tensor,
         torch.Tensor,
         torch.Tensor,
         torch.Tensor,
         torch.Tensor,
         torch.Tensor,
-        Optional[torch.Tensor],
+        torch.Tensor | None,
     ]:
         output = target
         output_detach: torch.Tensor | int = 0
@@ -669,8 +667,8 @@ class DFINETransformer(nn.Module):
         num_classes: int = 80,
         hidden_dim: int = 256,
         num_queries: int = 300,
-        feat_channels: List[int] = [512, 1024, 2048],
-        feat_strides: List[int] = [8, 16, 32],
+        feat_channels: list[int] = [512, 1024, 2048],
+        feat_strides: list[int] = [8, 16, 32],
         num_levels: int = 3,
         num_points: int = 4,
         nhead: int = 8,
@@ -682,7 +680,7 @@ class DFINETransformer(nn.Module):
         label_noise_ratio: float = 0.5,
         box_noise_scale: float = 1.0,
         learn_query_content: bool = False,
-        eval_spatial_size: Optional[List[int]] = None,
+        eval_spatial_size: list[int] | None = None,
         eval_idx: int = -1,
         eps: float = 1e-2,
         aux_loss: bool = True,
@@ -693,7 +691,7 @@ class DFINETransformer(nn.Module):
         layer_scale: int = 1,
         enable_mask_head: bool = False,
         mask_dim: int = 256,
-        mask_low_level_ch: Optional[int] = None,
+        mask_low_level_ch: int | None = None,
     ) -> None:
         super().__init__()
         assert len(feat_channels) <= num_levels
@@ -850,7 +848,7 @@ class DFINETransformer(nn.Module):
         self.reg_scale = nn.Parameter(self.reg_scale.abs(), requires_grad=False)
         self.up = nn.Parameter(self.up.abs(), requires_grad=False)
 
-    def _reset_parameters(self, feat_channels: List[int]) -> None:
+    def _reset_parameters(self, feat_channels: list[int]) -> None:
         bias = bias_init_with_prob(0.01)
         init.constant_(self.enc_score_head.bias, bias)
         enc_bbox_final = cast(nn.Linear, self.enc_bbox_head.layers[-1])
@@ -883,7 +881,7 @@ class DFINETransformer(nn.Module):
                 projection_conv = cast(nn.Conv2d, projection[0])
                 init.xavier_uniform_(projection_conv.weight)
 
-    def _build_input_proj_layer(self, feat_channels: List[int]) -> None:
+    def _build_input_proj_layer(self, feat_channels: list[int]) -> None:
         self.input_proj = nn.ModuleList()
         for in_channels in feat_channels:
             if in_channels == self.hidden_dim:
@@ -928,7 +926,7 @@ class DFINETransformer(nn.Module):
                 )
                 in_channels = self.hidden_dim
 
-    def _get_encoder_input(self, feats: List[torch.Tensor]) -> Tuple[torch.Tensor, List[List[int]]]:
+    def _get_encoder_input(self, feats: list[torch.Tensor]) -> tuple[torch.Tensor, list[list[int]]]:
         # get projection features
         proj_feats = [self.input_proj[i](feat) for i, feat in enumerate(feats)]
         if self.num_levels > len(proj_feats):
@@ -942,7 +940,7 @@ class DFINETransformer(nn.Module):
         # get encoder inputs
         flattened_features: list[torch.Tensor] = []
         spatial_shapes: list[list[int]] = []
-        for i, feat in enumerate(proj_feats):
+        for feat in proj_feats:
             _, _, h, w = feat.shape
             # [b, c, h, w] -> [b, h*w, c]
             flattened_features.append(feat.flatten(2).permute(0, 2, 1))
@@ -955,11 +953,11 @@ class DFINETransformer(nn.Module):
 
     def _generate_anchors(
         self,
-        spatial_shapes: Optional[List[List[int]]] = None,
+        spatial_shapes: list[list[int]] | None = None,
         grid_size: float = 0.05,
         dtype: torch.dtype = torch.float32,
-        device: Union[str, torch.device] = "cpu",
-    ) -> Tuple[torch.Tensor, torch.Tensor]:
+        device: str | torch.device = "cpu",
+    ) -> tuple[torch.Tensor, torch.Tensor]:
         if spatial_shapes is None:
             spatial_shapes = []
             assert self.eval_spatial_size is not None
@@ -986,10 +984,10 @@ class DFINETransformer(nn.Module):
     def _get_decoder_input(
         self,
         memory: torch.Tensor,
-        spatial_shapes: List[List[int]],
-        denoising_logits: Optional[torch.Tensor] = None,
-        denoising_bbox_unact: Optional[torch.Tensor] = None,
-    ) -> Tuple[torch.Tensor, torch.Tensor, List[torch.Tensor], List[torch.Tensor]]:
+        spatial_shapes: list[list[int]],
+        denoising_logits: torch.Tensor | None = None,
+        denoising_bbox_unact: torch.Tensor | None = None,
+    ) -> tuple[torch.Tensor, torch.Tensor, list[torch.Tensor], list[torch.Tensor]]:
         # prepare input for decoder
         if self.training or self.eval_spatial_size is None:
             anchors, valid_mask = self._generate_anchors(spatial_shapes, device=memory.device)
@@ -1042,7 +1040,7 @@ class DFINETransformer(nn.Module):
         outputs_logits: torch.Tensor,
         outputs_anchors_unact: torch.Tensor,
         topk: int,
-    ) -> Tuple[torch.Tensor, Optional[torch.Tensor], torch.Tensor]:
+    ) -> tuple[torch.Tensor, torch.Tensor | None, torch.Tensor]:
         topk_ind: torch.Tensor
         if self.query_select_method == "default":
             _, topk_ind = torch.topk(outputs_logits.max(-1).values, topk, dim=-1)
@@ -1072,7 +1070,7 @@ class DFINETransformer(nn.Module):
 
         return topk_memory, topk_logits, topk_anchors
 
-    def _should_do_masks(self, targets: Optional[List[Dict[str, torch.Tensor]]]) -> bool:
+    def _should_do_masks(self, targets: list[dict[str, torch.Tensor]] | None) -> bool:
         if not self.enable_mask_head:
             return False
         if targets is None:
@@ -1098,10 +1096,10 @@ class DFINETransformer(nn.Module):
 
     def forward(
         self,
-        feats: List[torch.Tensor],
-        targets: Optional[List[Dict[str, torch.Tensor]]] = None,
-        low_level_feat: Optional[torch.Tensor] = None,
-    ) -> Dict[str, Any]:
+        feats: list[torch.Tensor],
+        targets: list[dict[str, torch.Tensor]] | None = None,
+        low_level_feat: torch.Tensor | None = None,
+    ) -> dict[str, Any]:
         enable_mask_head = self._should_do_masks(targets)
         # input projection and embedding
         memory, spatial_shapes = self._get_encoder_input(feats)
@@ -1233,8 +1231,8 @@ class DFINETransformer(nn.Module):
 
     @torch.jit.unused
     def _set_aux_loss(
-        self, outputs_class: List[torch.Tensor], outputs_coord: List[torch.Tensor]
-    ) -> List[Dict[str, torch.Tensor]]:
+        self, outputs_class: list[torch.Tensor], outputs_coord: list[torch.Tensor]
+    ) -> list[dict[str, torch.Tensor]]:
         # this is a workaround to make torchscript happy, as torchscript
         # doesn't support dictionary with non-homogeneous values, such
         # as a dict having both a Tensor and a list.
@@ -1247,10 +1245,10 @@ class DFINETransformer(nn.Module):
         outputs_coord: torch.Tensor,
         outputs_corners: torch.Tensor,
         outputs_ref: torch.Tensor,
-        teacher_corners: Optional[torch.Tensor] = None,
-        teacher_logits: Optional[torch.Tensor] = None,
-        aux_masks: Optional[List[torch.Tensor]] = None,
-    ) -> List[Dict[str, torch.Tensor]]:
+        teacher_corners: torch.Tensor | None = None,
+        teacher_logits: torch.Tensor | None = None,
+        aux_masks: list[torch.Tensor] | None = None,
+    ) -> list[dict[str, torch.Tensor]]:
         # this is a workaround to make torchscript happy, as torchscript
         # doesn't support dictionary with non-homogeneous values, such
         # as a dict having both a Tensor and a list.

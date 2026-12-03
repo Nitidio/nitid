@@ -254,7 +254,7 @@ def device_properties(core: Any, device: str) -> dict[str, str]:
         if name in supported:
             try:
                 props[name] = str(core.get_property(device, name))
-            except Exception:
+            except Exception:  # noqa: S112 - a property the device cannot report is skipped
                 continue
     return props
 

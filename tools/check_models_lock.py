@@ -36,7 +36,7 @@ from typing import Any
 ALLOWED_LICENSES = frozenset({"Apache-2.0", "MIT", "BSD-2-Clause", "BSD-3-Clause", "ISC"})
 FLOATING_REVISIONS = frozenset({"main", "master", "latest", "head", "develop", "dev", "trunk"})
 _FLOATING_URL_SEGMENT = re.compile(
-    r"(?:/|=)(?:refs/heads/)?(?:%s)(?:/|$|&|\?)" % "|".join(sorted(FLOATING_REVISIONS)),
+    r"(?:/|=)(?:refs/heads/)?(?:{})(?:/|$|&|\?)".format("|".join(sorted(FLOATING_REVISIONS))),
     re.IGNORECASE,
 )
 

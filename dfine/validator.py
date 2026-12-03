@@ -146,15 +146,15 @@ def _dynamic_eval_geometry(model, imgsz: int):
     for module in model.modules():
         if not hasattr(module, "eval_spatial_size"):
             continue
-        configured_size = getattr(module, "eval_spatial_size")
+        configured_size = getattr(module, "eval_spatial_size")  # noqa: B009 - nn.Module attribute
         if configured_size is not None and tuple(configured_size) != requested_size:
             changed.append((module, configured_size))
-            setattr(module, "eval_spatial_size", None)
+            setattr(module, "eval_spatial_size", None)  # noqa: B010 - nn.Module attribute
     try:
         yield
     finally:
         for module, configured_size in changed:
-            setattr(module, "eval_spatial_size", configured_size)
+            setattr(module, "eval_spatial_size", configured_size)  # noqa: B010 - nn.Module attribute
 
 
 class DFINEValidator:

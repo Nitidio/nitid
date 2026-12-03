@@ -155,7 +155,7 @@ class MLflowCallback:
         if self._started_run:
             try:
                 self._mlflow.end_run(status="FAILED")
-            except Exception:
+            except Exception:  # noqa: S110 - closing the run is best effort
                 pass
         self._active = False
         self._started_run = False
@@ -192,7 +192,7 @@ class MLflowCallback:
             else:
                 try:
                     self._mlflow.end_run()
-                except Exception:
+                except Exception:  # noqa: S110 - closing the run is best effort
                     pass
         self._active = False
         self._started_run = False

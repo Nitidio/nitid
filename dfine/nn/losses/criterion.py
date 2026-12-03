@@ -657,11 +657,11 @@ class DFINECriterion(nn.Module):
         # Get the matching union set across all decoder layers.
         if "aux_outputs" in outputs:
             indices_aux_list, cached_indices, cached_indices_enc = [], [], []
-            for i, aux_outputs in enumerate(outputs["aux_outputs"] + [outputs["pre_outputs"]]):
+            for aux_outputs in outputs["aux_outputs"] + [outputs["pre_outputs"]]:
                 indices_aux = self.matcher(aux_outputs, targets)["indices"]
                 cached_indices.append(indices_aux)
                 indices_aux_list.append(indices_aux)
-            for i, aux_outputs in enumerate(outputs["enc_aux_outputs"]):
+            for aux_outputs in outputs["enc_aux_outputs"]:
                 indices_enc = self.matcher(aux_outputs, targets)["indices"]
                 cached_indices_enc.append(indices_enc)
                 indices_aux_list.append(indices_enc)

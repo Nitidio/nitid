@@ -290,7 +290,7 @@ def download_model(
         print(f"Downloading {asset.model} weights={asset.weights} from {asset.url}")
         if asset.notice:
             print(f"Notice: {asset.notice}")
-        urlretrieve(asset.url, raw_path)
+        urlretrieve(asset.url, raw_path)  # noqa: S310 - the URL is pinned in the model registry
         _verify_sha256(raw_path, asset.sha256)
         print(f"Converting to nitid checkpoint: {out_path}")
         if asset.task == "semantic":

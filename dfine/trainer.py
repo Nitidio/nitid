@@ -1453,7 +1453,7 @@ class DFINETrainer:
 
     def _step_iteration_scheduler(self, scheduler: object, iteration: int, optimizer) -> None:
         if self._scheduler_steps_per_iteration(scheduler):
-            step = getattr(scheduler, "step")
+            step = getattr(scheduler, "step")  # noqa: B009 - the scheduler type is opaque here
             if callable(step):
                 step(iteration, optimizer)
 
