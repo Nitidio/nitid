@@ -525,10 +525,9 @@ independent of OpenVINO: OpenVINO is still what you use to run the trained model
 
 > **Status.** Steps C2 to C5 were run with PyTorch 2.15.0+xpu on the integrated
 > Arc 140T GPU of a Core Ultra 5 225H (Ubuntu 26.04, 2026-12-03). It is still
-> experimental: only one GPU has been tried, the trainer ignores `amp=True` on
-> non-CUDA devices (it logs a warning), so this path trains in FP32, and the CLI
-> variant of C4 fails until [#68](https://github.com/Nitidio/nitid/issues/68) is
-> fixed. If a step fails, please open an issue with the output of `nitid bugreport`.
+> experimental: only one GPU has been tried, and the trainer ignores `amp=True` on
+> non-CUDA devices (it logs a warning), so this path trains in FP32. If a step
+> fails, please open an issue with the output of `nitid bugreport`.
 
 ### C1. Prerequisites
 
@@ -601,9 +600,9 @@ four times faster than the same machine's CPU in B3. After two epochs mAP50-95 w
 while the GPU kernels compile. A warning that `grid_sampler_2d_backward_xpu does not
 have a deterministic implementation` is expected and harmless.
 
-Command line (fails until [#68](https://github.com/Nitidio/nitid/issues/68) is
-fixed: the CLI loads the model on the CPU and only the batches go to the GPU; use
-the Python script above meanwhile):
+Command line (nitid 0.10.0 and earlier fail here on the first batch,
+[#68](https://github.com/Nitidio/nitid/issues/68); the clone installed in C2 has
+the fix):
 
 ```bash
 nitid train model=nitid1s task=detect \
@@ -787,6 +786,6 @@ prints `OpenVINO IR export saved to ...`.
 | Validation, prediction, ONNX and OpenVINO export | Run on the CPU |
 | `backend="openvino"` on `"CPU"`, `"GPU"`, `"NPU"`, and the standalone IR script | Run on the Core Ultra 5 225H (Arc iGPU, AI Boost NPU) |
 | Instance segmentation: CPU training, OpenVINO export, `backend="openvino"` on `"GPU"` | Run, one epoch on 16 images |
-| Intel GPU training with PyTorch XPU (Path C) | C2 to C5 run on the Core Ultra 5 225H (Arc 140T iGPU, Ubuntu 26.04, PyTorch 2.15.0+xpu, 2026-12-03) with the Python API; needed `ZE_ENABLE_ALT_DRIVERS` (see Troubleshooting). The CLI variant fails ([#68](https://github.com/Nitidio/nitid/issues/68)). Not run on a discrete Arc GPU or on Windows |
+| Intel GPU training with PyTorch XPU (Path C) | C2 to C5 run on the Core Ultra 5 225H (Arc 140T iGPU, Ubuntu 26.04, PyTorch 2.15.0+xpu, 2026-12-03) with the Python API, and the CLI variant once [#68](https://github.com/Nitidio/nitid/issues/68) was fixed (one epoch, `fraction=0.25`); needed `ZE_ENABLE_ALT_DRIVERS` (see Troubleshooting). Not run on a discrete Arc GPU or on Windows |
 | CUDA training and inference | Not run: no NVIDIA GPU was available. Commands follow the same API |
 | Driver installation on a fresh machine (NVIDIA, Intel GPU, Intel NPU) | Not run: the test machine already had the drivers |
