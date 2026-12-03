@@ -164,6 +164,9 @@ uv run pytest tests/integration
 
 # All tests (integration tests build a small checkpoint automatically)
 uv run pytest
+
+# Coverage, as CI measures it (dfine/ and nitid/); see docs/testing.md for what is skipped and why
+uv run pytest --cov=dfine --cov=nitid --cov-report=term tests/unit tests/integration
 ```
 
 Useful targeted examples:

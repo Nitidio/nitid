@@ -64,6 +64,7 @@ jobs:
         run: |
           uv run pytest \
             --cov=dfine \
+            --cov=nitid \
             --cov-report=xml \
             tests/unit tests/integration
 
