@@ -115,6 +115,7 @@ class DFINE:
         backend: str = "torch",
         device: str | int | None = None,
         verbose: bool = True,
+        trust_checkpoint: bool = False,
     ) -> None:
         if backend not in ("torch", "openvino"):
             raise ValueError(f"backend must be 'torch' or 'openvino', got {backend!r}")
@@ -131,6 +132,7 @@ class DFINE:
             self._openvino_device = None
             self._device_str = resolve_device(device)
         self.verbose = verbose
+        self._trust_checkpoint = trust_checkpoint
         self._model: nn.Module
         self._cfg: dict[str, Any]
         self._names: dict[int, str]
@@ -946,7 +948,9 @@ class DFINE:
                 pass
 
         self._path = str(path)
-        self._model, self._cfg, self._names = load_checkpoint(path, device=self._device_str)
+        self._model, self._cfg, self._names = load_checkpoint(
+            path, device=self._device_str, trust=self._trust_checkpoint
+        )
         checkpoint_task = normalize_task(str(self._cfg.get("task", "detect")))
         if checkpoint_task != resolved_task:
             raise ValueError(

@@ -131,7 +131,7 @@ def test_model_load_trigger_download(monkeypatch, tmp_path):
         out_path.write_bytes(b"dummy_weights")
         return out_path
 
-    def fake_load_checkpoint(path, device="cpu"):
+    def fake_load_checkpoint(path, device="cpu", *, trust=False):
         load_calls.append(str(path))
 
         class DummyModel:
@@ -176,7 +176,7 @@ def test_model_weights_selects_official_variant(monkeypatch):
             downloads.get_model_asset(model, weights, task=task), output
         )
 
-    def fake_load_checkpoint(path, device="cpu"):
+    def fake_load_checkpoint(path, device="cpu", *, trust=False):
         class DummyModel:
             def eval(self):
                 pass
