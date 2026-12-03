@@ -586,6 +586,9 @@ class DFINETrainer:
         )
         self._set_reproducibility(seed, deterministic)
         batch = self._validate_batch_size(batch)
+        # The batches go to self.device, so the model must be there too, before the
+        # optimizer and EMA copy are built from its parameters.
+        self.model.to(self.device)
         self._apply_freeze(freeze)
         dataloader = self._build_dataloader(
             data,

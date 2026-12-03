@@ -425,10 +425,18 @@ class DFINE:
                 f"initialized {len(transfer.initialized)} class-specific tensors"
             )
 
+        # Training on another device moves the model there for good, so later
+        # predict()/val()/export() calls use the same device as the weights.
+        train_device = resolve_device(device) if device is not None else self._device_str
+        if train_device != self._device_str:
+            self._model.to(train_device)
+            self._device_str = train_device
+            self._invalidate_deployed_cache()
+
         trainer = DFINETrainer(
             model=self._model,
             cfg=self._cfg,
-            device=device or self._device_str,
+            device=train_device,
             names=self._names,
             callbacks=self._callbacks,
         )

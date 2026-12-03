@@ -223,7 +223,7 @@ Options:
   amp=BOOL            Enable mixed precision on CUDA (default: false)
   ema=BOOL            Enable exponential moving average (default: false)
   ema_decay=FLOAT     EMA decay value (default: 0.9999)
-  device=DEVICE       cpu, cuda, or cuda:N (default: model device)
+  device=DEVICE       cpu, cuda, cuda:N, or xpu (default: model device)
   project=PATH        Parent output directory (default: runs/train)
   name=NAME           Run directory name (default: exp)
   save_dir=PATH       Exact run directory override

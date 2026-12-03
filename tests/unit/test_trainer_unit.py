@@ -870,6 +870,61 @@ def test_public_train_rejects_deim_for_non_detection_tasks(tiny_model):
         model.train(data="missing.yaml", recipe="deim")
 
 
+def test_public_train_moves_model_to_requested_device(monkeypatch, tiny_model):
+    """train(device=X) on a model loaded elsewhere moves it to X and keeps it there (#68)."""
+    from dfine.model import DFINE
+
+    captured = {}
+
+    class CapturingTrainer:
+        def __init__(self, **kwargs):
+            captured.update(kwargs)
+
+        def train(self, **kwargs):
+            captured["param_device"] = next(captured["model"].parameters()).device.type
+            return {"ok": True}
+
+        def _handle_train_error(self, error):
+            raise AssertionError("unexpected training error") from error
+
+    monkeypatch.setattr("dfine.trainer.DFINETrainer", CapturingTrainer)
+    monkeypatch.setattr("dfine.utils.data.load_data_yaml", lambda _path: {"names": {0: "object"}})
+
+    class UnchangedTransfer:
+        changed = False
+        mapped_proposal_scorer = ()
+        initialized = ()
+
+        def __init__(self, model, config):
+            self.model = model
+            self.config = config
+
+    monkeypatch.setattr(
+        "dfine.nn.transfer.adapt_model_to_classes",
+        lambda model, cfg, *_args: UnchangedTransfer(model, cfg),
+    )
+    model = object.__new__(DFINE)
+    model._model = tiny_model
+    model._cfg = {"task": "detect"}
+    model._backend = "torch"
+    model._device_str = "cpu"
+    model._names = {}
+    model._callbacks = {}
+    model._deployed_model = object()
+    model._deployed_model_device = "cpu"
+    model._openvino_cache = {}
+    model._task = "detect"
+    model.verbose = False
+
+    # "meta" stands in for an accelerator: a real device string the CPU-only suite can use.
+    model.train(data="dataset.yaml", epochs=1, device="meta")
+
+    assert captured["device"] == "meta"
+    assert captured["param_device"] == "meta"
+    assert model.device == "meta"
+    assert model._deployed_model is None
+
+
 def test_make_grad_scaler_emits_no_future_warning():
     """Building the scaler must not trigger PyTorch's GradScaler deprecation warning."""
     with warnings.catch_warnings():
