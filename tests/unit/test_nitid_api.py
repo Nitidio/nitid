@@ -36,9 +36,9 @@ def _patch_checkpoint_loading(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str
         return out_path
 
     def fake_load_checkpoint(
-        path: str | Path, device: str = "cpu"
+        path: str | Path, device: str = "cpu", *, trust: bool = False
     ) -> tuple[_DummyModel, dict, dict]:
-        del device
+        del device, trust
         path_text = str(path)
         task = "detect"
         if "dfine_seg_" in path_text:

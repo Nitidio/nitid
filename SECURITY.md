@@ -68,12 +68,16 @@ Out of scope, please report upstream:
 - the pretrained weights and datasets that nitid downloads, which third parties
   publish.
 
-nitid checkpoints are PyTorch pickle files and are loaded with
-`torch.load(..., weights_only=False)`. Loading a checkpoint can therefore run
-arbitrary code: only load checkpoints from sources you trust. Safer loading
-is tracked in [#27](https://github.com/Nitidio/nitid/issues/27). Reports that
-depend only on loading a malicious checkpoint are known behaviour, not a new
-vulnerability.
+nitid checkpoints are PyTorch pickle files, which can hold code. nitid loads
+them with `torch.load(..., weights_only=True)`, which only rebuilds tensors,
+numbers, strings and plain containers, and refuses a file that needs anything
+else with an `UnsafeCheckpointError`. Loading with full pickle is an explicit
+opt-in (`trust_checkpoint=True`, `--trust-checkpoint` in the converter, or the
+`NITID_TRUST_CHECKPOINTS=1` environment variable), and it can run arbitrary
+code: use it only for files you created or obtained from a source you trust.
+Reports that depend on a user opting in to a trusted load of a malicious
+checkpoint are known behaviour, not a new vulnerability. A way to make the
+default, safe load execute code is a vulnerability: please report it.
 
 ## Safe harbour
 

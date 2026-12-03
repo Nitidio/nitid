@@ -151,6 +151,35 @@ If you are maintaining support for a new upstream checkpoint, see the maintainer
 tools in this repository. Most users should use supported model names or
 checkpoints created by `model.train(...)`.
 
+## `UnsafeCheckpointError`: the checkpoint cannot be loaded safely
+
+### What it means
+
+nitid loads `.pth` files with `torch.load(weights_only=True)`, which only rebuilds tensors and
+plain containers. The file you passed holds other Python objects (for example a custom class
+or a NumPy array saved by an older training script). Loading such a file needs full `pickle`,
+and a pickle can run any code stored in it, so nitid refuses by default.
+
+Official nitid models and checkpoints saved by `model.train(...)` load without this error.
+
+### Fix
+
+If you created the file or trust where it came from, opt in explicitly:
+
+```python
+from nitid import NITID
+
+model = NITID("my_checkpoint.pth", trust_checkpoint=True)
+```
+
+From the command line set `NITID_TRUST_CHECKPOINTS=1` for that command, or pass
+`--trust-checkpoint` to `python -m nitid.convert_checkpoint`.
+
+Otherwise, ask whoever gave you the file for a version that holds only the weights
+(`torch.save(model.state_dict(), ...)`). Do not opt in for a file from an unknown source.
+
+---
+
 ## CUDA is not available
 
 ### What it means

@@ -10,6 +10,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - `SECURITY.md` now lists 0.10.x as the supported series and says only the latest minor release gets security fixes; a unit test fails when the current minor is missing from it, and the release steps in `CONTRIBUTING.md` mention it.
+- **Checkpoints now load with `torch.load(weights_only=True)`** (#8). A file that needs full `pickle` (custom classes, NumPy arrays) is refused with `UnsafeCheckpointError` instead of being loaded, because a pickle can run arbitrary code. Opt in for files you created or trust with `NITID(..., trust_checkpoint=True)`, `python -m nitid.convert_checkpoint --trust-checkpoint`, or `NITID_TRUST_CHECKPOINTS=1`; a trusted load prints a warning. Official nitid downloads and checkpoints written by `model.train(...)` load without any opt-in (checked against every official detection checkpoint). The pretrained HGNetV2 backbone files are also read with `weights_only=True`. See "Migrating" below if an older checkpoint now fails to load.
+- `convert()` in `nitid.convert_checkpoint` takes a keyword-only `trust_checkpoint` argument; `load_checkpoint` and `load_checkpoint_state` take a keyword-only `trust`.
+
+### Migrating
+
+If `NITID("old.pth")` raises `UnsafeCheckpointError`, the file holds objects other than tensors. If you made it or trust its source, load it with `trust_checkpoint=True`. Checkpoints written by this version (`model.train(...)`) never need the opt-in. See `docs/troubleshooting.md`.
 
 ## [0.10.1] - 2026-12-03
 

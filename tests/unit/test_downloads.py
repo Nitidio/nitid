@@ -3,6 +3,7 @@
 from pathlib import Path
 
 import pytest
+import torch
 
 from dfine.utils import downloads
 
@@ -152,7 +153,8 @@ def test_download_model_converts_selected_checkpoint(
         Path(filename).write_bytes(b"raw")
         return filename, None
 
-    def fake_convert(weights, config, names_file, output):
+    def fake_convert(weights, config, names_file, output, trust_checkpoint=False):
+        calls["trust_checkpoint"] = trust_checkpoint
         calls["weights"] = weights
         calls["config"] = config
         calls["names_file"] = names_file
@@ -167,6 +169,8 @@ def test_download_model_converts_selected_checkpoint(
     assert out.read_bytes() == b"wrapped"
     assert calls["url"].endswith(raw_suffix)
     assert calls["weights"].endswith(raw_suffix)
+    # These assets have no SHA-256 pinned in the registry, so the load stays safe-only.
+    assert calls["trust_checkpoint"] is False
     assert calls["config"]["task"] == "detect"
     assert calls["config"]["num_classes"] == 80
     assert calls["config"]["HGNetv2"]["name"] == "B0"
@@ -208,7 +212,7 @@ def test_download_segment_model_embeds_segment_config(monkeypatch, tmp_path):
         Path(filename).write_bytes(b"raw")
         return filename, None
 
-    def fake_convert(weights, config, names_file, output):
+    def fake_convert(weights, config, names_file, output, trust_checkpoint=False):
         calls["config"] = config
         Path(output).write_bytes(b"wrapped")
 
@@ -274,7 +278,7 @@ def test_download_nano_detect_prints_the_coco_only_notice(monkeypatch, tmp_path,
         Path(filename).write_bytes(payload)
         return filename, None
 
-    def fake_convert(weights, config, names_file, output):
+    def fake_convert(weights, config, names_file, output, trust_checkpoint=False):
         Path(output).write_bytes(b"wrapped")
 
     monkeypatch.setattr(downloads, "urlretrieve", fake_urlretrieve)
@@ -312,3 +316,53 @@ def test_segment_downloads_are_pinned_and_match_models_lock():
         assert "/resolve/main/" not in asset.url
         assert asset.url == entries[f"nitid1{size}"]["url"]
         assert entries[f"nitid1{size}"]["revision"] in asset.url
+
+
+def test_full_pickle_fallback_is_allowed_only_for_assets_with_a_pinned_sha256(
+    monkeypatch, tmp_path
+):
+    """The nano COCO checkpoint has a SHA-256 in the registry; the small COCO one does not."""
+    trust_by_output: dict[str, bool] = {}
+
+    def fake_urlretrieve(url, filename):
+        Path(filename).write_bytes(b"raw")
+        return filename, None
+
+    def fake_convert(weights, config, names_file, output, trust_checkpoint=False):
+        trust_by_output[Path(output).name] = trust_checkpoint
+        Path(output).write_bytes(b"wrapped")
+
+    monkeypatch.setattr(downloads, "urlretrieve", fake_urlretrieve)
+    monkeypatch.setattr(downloads, "_verify_sha256", lambda path, expected: None)
+    monkeypatch.setattr(downloads, "convert_checkpoint", fake_convert)
+
+    assert downloads.get_model_asset("dfine_n", weights="coco").sha256
+    assert not downloads.get_model_asset("dfine_s", weights="coco").sha256
+
+    downloads.download_model("dfine_n", output=tmp_path)
+    downloads.download_model("dfine_s", output=tmp_path)
+
+    assert trust_by_output == {
+        "dfine_n_coco_wrapped.pth": True,
+        "dfine_s_coco_wrapped.pth": False,
+    }
+
+
+def test_official_style_raw_checkpoint_wraps_without_trust(monkeypatch, tmp_path):
+    """Official releases hold only ``{"model": state_dict}``, which loads with weights_only."""
+    from dfine.nn.native_build import build_native_model
+    from dfine.utils.checkpoint import load_checkpoint_state
+
+    model = build_native_model("dfine_s", num_classes=80, task="detect")
+
+    def fake_urlretrieve(url, filename):
+        torch.save({"model": model.state_dict()}, filename)
+        return filename, None
+
+    monkeypatch.setattr(downloads, "urlretrieve", fake_urlretrieve)
+    monkeypatch.setattr(downloads, "_verify_sha256", lambda path, expected: None)
+    monkeypatch.delenv("NITID_TRUST_CHECKPOINTS", raising=False)
+
+    out = downloads.download_model("dfine_s", output=tmp_path)
+
+    assert load_checkpoint_state(out)["task"] == "detect"
