@@ -34,7 +34,7 @@ caused by a missing extra is also a skip in CI.
 | --- | --- | --- | --- |
 | No NVIDIA GPU (`CUDA`) | 1 + 3 + 2 (half inference, training on CUDA) | No: the runners have no GPU | Needs a CUDA machine |
 | No CUDA or XPU device | 1 (`test_train.py`) | No | Needs a CUDA or Intel XPU machine |
-| `openvino` not installed | 10 (export, predict, concurrency) | **No** | `uv sync --extra openvino` |
+| `openvino` not installed | 9 (export, predict, concurrency) | **No** | `uv sync --extra openvino` |
 | `tensorrt` not installed | 3 (export) | No: needs an NVIDIA environment | Needs TensorRT |
 | `trackers` not installed | 3 + 3 (tracking, predict) | **No** | `uv sync --extra track` |
 | `mlflow` not installed | 1 | **No** | `uv sync --extra mlflow` |
