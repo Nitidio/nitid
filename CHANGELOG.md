@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Checkpoints are now loaded safely: a file that would need the full `pickle` machinery (and so could run
 arbitrary code) is refused unless you say you trust it. Official downloads and checkpoints written by
 `model.train(...)` need no change. The release also widens what CI checks (coverage of `nitid/`, the
-OpenVINO, tracking and MLflow tests) and turns on stricter lint rules.
+OpenVINO, tracking and MLflow tests) and turns on stricter lint rules. It also fixes Studio returning HTTP 500 in fresh installs.
 
 ### Changed
 
@@ -21,6 +21,10 @@ OpenVINO, tracking and MLflow tests) and turns on stricter lint rules.
 - `SECURITY.md` now lists the current minor (0.11.x) as the supported series and says only the latest minor release gets security fixes; a unit test fails when the current minor is missing from it, and the release steps in `CONTRIBUTING.md` mention it.
 - CI: coverage now also measures `nitid/` (with `codecov.yml`), and a new job runs the tests that need the OpenVINO, tracking and MLflow extras, which CI never ran before. `docs/testing.md` explains coverage and the tests that are skipped on a standard runner (#73, #75).
 - Lint: ruff now also enforces the `B` (bugbear), `UP` (pyupgrade) and `S` (security) rule families, with each exclusion justified in `pyproject.toml` (#74).
+
+### Fixed
+
+- Studio no longer answers every request with HTTP 500 in a fresh `pip install "nitid[studio]"`. `opentelemetry-api` 1.46.0 changed an internal function that FastAPI's built-in telemetry still calls with the old arguments, so the `studio` extra now requires `opentelemetry-api<1.46` until FastAPI supports it. Found by the "Installed wheel acceptance" CI job; it also affects 0.10.1 (#78). If you already installed and see the error, run `pip install "opentelemetry-api<1.46"`.
 
 ### Migrating
 
