@@ -42,3 +42,16 @@ def test_security_policy_supports_the_current_minor():
     assert _project_minor() in supported, (
         f"SECURITY.md does not list {_project_minor()}.x as supported: {sorted(supported)}"
     )
+
+
+def test_studio_extra_caps_opentelemetry_api_below_1_46():
+    """opentelemetry-api 1.46.0 breaks FastAPI's telemetry (every request returns HTTP 500).
+
+    A fresh ``pip install nitid[studio]`` resolves the newest versions, so the cap in the
+    ``studio`` extra is what keeps Studio working. Remove it, and this test, together once
+    FastAPI supports 1.46; the "Installed wheel acceptance" CI job proves it still works.
+    """
+    text = (ROOT / "pyproject.toml").read_text()
+    studio = re.search(r"^studio = \[(.*?)^\]", text, flags=re.MULTILINE | re.DOTALL)
+    assert studio, "studio extra missing from pyproject.toml"
+    assert re.search(r'"opentelemetry-api<1\.46"', studio.group(1))

@@ -2428,6 +2428,7 @@ openvino = [
 ]
 studio = [
     { name = "fastapi" },
+    { name = "opentelemetry-api" },
     { name = "python-multipart", version = "0.0.32", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
     { name = "python-multipart", version = "0.0.34", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
     { name = "uvicorn" },
@@ -2466,6 +2467,7 @@ requires-dist = [
     { name = "openapi-spec-validator", marker = "extra == 'dev'", specifier = ">=0.7" },
     { name = "opencv-python-headless", specifier = ">=4.8" },
     { name = "openvino", marker = "extra == 'openvino'", specifier = ">=2026.4.1" },
+    { name = "opentelemetry-api", marker = "extra == 'studio'", specifier = "<1.46" },
     { name = "pandas", specifier = ">=2.0" },
     { name = "pillow", specifier = ">=10.0" },
     { name = "pre-commit", marker = "extra == 'dev'", specifier = ">=3.0" },
