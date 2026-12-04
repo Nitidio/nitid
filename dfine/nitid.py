@@ -158,6 +158,7 @@ class NITID(DFINE):
         backend: str = "torch",
         device: str | int | None = None,
         verbose: bool = True,
+        trust_checkpoint: bool = False,
     ) -> None:
         from_checkpoint = _is_checkpoint_path(model)
         backend_model = (
@@ -172,6 +173,7 @@ class NITID(DFINE):
             backend=backend,
             device=device,
             verbose=verbose,
+            trust_checkpoint=trust_checkpoint,
         )
         self._nitid_model: NitidModelSpec | None = (
             infer_nitid_model_spec(self._cfg) if from_checkpoint else parse_nitid_model_name(model)

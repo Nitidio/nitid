@@ -61,9 +61,13 @@ def convert(
     config: str | Path | Mapping[str, Any],
     names_file: str,
     output: str,
+    *,
+    trust_checkpoint: bool = False,
 ) -> None:
+    from dfine.utils.checkpoint import torch_load
+
     print(f"Loading weights from {weights}")
-    ckpt = torch.load(weights, map_location="cpu", weights_only=False)
+    ckpt = torch_load(weights, trust=trust_checkpoint)
 
     # Raw D-FINE checkpoints store EMA weights at ckpt["ema"]["module"] when present
     # (same priority as D-FINE's own inference scripts).  Fall back to ckpt["model"].
@@ -141,6 +145,12 @@ def main(argv: Sequence[str] | None = None) -> None:
         help="YAML file with a names mapping (default: the bundled COCO class names)",
     )
     p.add_argument("--output", required=True)
+    p.add_argument(
+        "--trust-checkpoint",
+        action="store_true",
+        help="Allow loading --weights with full pickle when a safe load is not possible. "
+        "Only for files you created or trust: they can run code.",
+    )
     args = p.parse_args(argv)
     if args.model:
         from dfine.nn.configs import make_model_config
@@ -149,14 +159,18 @@ def main(argv: Sequence[str] | None = None) -> None:
     else:
         config = args.config
     if args.names:
-        convert(args.weights, config, args.names, args.output)
+        convert(
+            args.weights, config, args.names, args.output, trust_checkpoint=args.trust_checkpoint
+        )
         return
     from importlib.resources import as_file
 
     from dfine.data import COCO_NAMES
 
     with as_file(COCO_NAMES) as names:
-        convert(args.weights, config, str(names), args.output)
+        convert(
+            args.weights, config, str(names), args.output, trust_checkpoint=args.trust_checkpoint
+        )
 
 
 if __name__ == "__main__":

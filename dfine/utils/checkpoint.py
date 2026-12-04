@@ -18,6 +18,9 @@ Checkpoint format:
 
 from __future__ import annotations
 
+import os
+import pickle
+import warnings
 from collections.abc import Mapping
 from copy import deepcopy
 from pathlib import Path
@@ -28,6 +31,47 @@ import torch
 from dfine.utils.runs import atomic_output_path
 
 CHECKPOINT_FORMAT_VERSION = 1
+
+#: Set to ``1`` to let every checkpoint load fall back to full ``pickle`` (see ``torch_load``).
+TRUST_CHECKPOINTS_ENV = "NITID_TRUST_CHECKPOINTS"
+
+
+class UnsafeCheckpointError(RuntimeError):
+    """A checkpoint holds objects that are not plain tensors and containers.
+
+    Loading it would need full ``pickle``, which can run arbitrary code from the file.
+    """
+
+
+def _trust_from_env() -> bool:
+    return os.environ.get(TRUST_CHECKPOINTS_ENV, "").strip().lower() in {"1", "true", "yes"}
+
+
+def torch_load(path: str | Path, *, trust: bool = False, map_location: str = "cpu") -> Any:
+    """Load a ``.pth`` file, refusing anything that would need arbitrary-code unpickling.
+
+    The file is first read with ``torch.load(weights_only=True)``, which only rebuilds tensors,
+    numbers, strings and plain containers. When that is not enough, loading fails with
+    ``UnsafeCheckpointError`` unless the caller opts in with ``trust=True`` or the
+    ``NITID_TRUST_CHECKPOINTS=1`` environment variable is set. Opt in only for files you
+    produced yourself or obtained from a source you trust: a trusted load can run code.
+    """
+    try:
+        return torch.load(path, map_location=map_location, weights_only=True)
+    except pickle.UnpicklingError as exc:
+        if not (trust or _trust_from_env()):
+            raise UnsafeCheckpointError(
+                f"'{path}' cannot be loaded safely: it contains objects other than tensors "
+                f"and plain containers ({exc}). Loading it with full pickle could run code "
+                "stored in the file. If you created it or trust its source, pass "
+                f"trust_checkpoint=True (or set {TRUST_CHECKPOINTS_ENV}=1)."
+            ) from exc
+        warnings.warn(
+            f"Loading '{path}' with full pickle because the checkpoint is trusted; "
+            "only do this for files you trust.",
+            stacklevel=2,
+        )
+        return torch.load(path, map_location=map_location, weights_only=False)
 
 
 def _validate_checkpoint_format(checkpoint: Mapping[str, Any]) -> None:
@@ -63,9 +107,11 @@ def _checkpoint_task(checkpoint: Mapping[str, Any]) -> str:
     return config_task
 
 
-def load_checkpoint(path: str | Path, device: str = "cpu"):
+def load_checkpoint(path: str | Path, device: str = "cpu", *, trust: bool = False):
     """
     Load a dfine-wrap checkpoint (.pth with embedded config).
+
+    Loading is safe by default (see ``torch_load``); ``trust=True`` allows full pickle.
 
     Returns:
         model:   torch.nn.Module in eval mode
@@ -78,7 +124,7 @@ def load_checkpoint(path: str | Path, device: str = "cpu"):
     if not path.exists():
         raise FileNotFoundError(f"Checkpoint not found: {path}")
 
-    ckpt = load_checkpoint_state(path)
+    ckpt = load_checkpoint_state(path, trust=trust)
 
     if "config" not in ckpt:
         raise KeyError(
@@ -98,13 +144,13 @@ def load_checkpoint(path: str | Path, device: str = "cpu"):
     return model, cfg, names
 
 
-def load_checkpoint_state(path: str | Path) -> dict:
+def load_checkpoint_state(path: str | Path, *, trust: bool = False) -> dict:
     """Load and return the raw serialized checkpoint dict."""
     path = Path(path)
     if not path.exists():
         raise FileNotFoundError(f"Checkpoint not found: {path}")
 
-    return torch.load(path, map_location="cpu", weights_only=False)
+    return torch_load(path, trust=trust)
 
 
 def save_checkpoint(
