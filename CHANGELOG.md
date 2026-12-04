@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Migrating
 
 If `NITID("old.pth")` raises `UnsafeCheckpointError`, the file holds objects other than tensors. If you made it or trust its source, load it with `trust_checkpoint=True`. Checkpoints written by this version (`model.train(...)`) never need the opt-in. See `docs/troubleshooting.md`.
+- `SECURITY.md` now lists 0.10.x as the supported series and says only the latest minor release gets security fixes; a unit test fails when the current minor is missing from it, and the release steps in `CONTRIBUTING.md` mention it.
 
 ## [0.10.1] - 2026-12-03
 

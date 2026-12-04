@@ -164,6 +164,9 @@ uv run pytest tests/integration
 
 # All tests (integration tests build a small checkpoint automatically)
 uv run pytest
+
+# Coverage, as CI measures it (dfine/ and nitid/); see docs/testing.md for what is skipped and why
+uv run pytest --cov=dfine --cov=nitid --cov-report=term tests/unit tests/integration
 ```
 
 Useful targeted examples:
@@ -217,7 +220,9 @@ Releases are published to PyPI by
 trusted publisher, so no API token is stored in the repository.
 
 1. Fast-forward `main` to `develop`.
-2. In one commit on `develop`, set `version` in `pyproject.toml` and rename
+2. When the release changes the minor version, update the supported-versions table in
+   `SECURITY.md` (a unit test fails if it still lists the previous minor).
+   In one commit on `develop`, set `version` in `pyproject.toml` and rename
    `## [Unreleased]` in `CHANGELOG.md` to `## [X.Y.Z] - DATE`, then fast-forward
    `main` again. The section text becomes the release notes, so the tag is
    refused when `CHANGELOG.md` has no section for the version.

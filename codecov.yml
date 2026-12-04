@@ -1,0 +1,16 @@
+# Codecov settings. The first numbers come from the measurement of 2026-12-03:
+# 87 % over dfine/ and nitid/ together (9301 statements). Raise them as coverage grows.
+coverage:
+  precision: 1
+  status:
+    project:
+      default:
+        target: auto      # compare with the base commit
+        threshold: 1%     # tolerate a 1 point drop caused by noise
+    patch:
+      default:
+        target: 80%
+        informational: true  # report on the PR without failing it, until the habit settles
+comment:
+  layout: "diff, files"
+  require_changes: true
