@@ -51,4 +51,5 @@ nav:
       - Decision records: adr/index.md
   - Contributing:
       - Onboarding: onboarding.md
+      - Testing and coverage: testing.md
       - macOS Docker Setup: macos_docker_setup.md
