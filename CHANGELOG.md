@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- `SECURITY.md` now lists 0.10.x as the supported series and says only the latest minor release gets security fixes; a unit test fails when the current minor is missing from it, and the release steps in `CONTRIBUTING.md` mention it.
+
 ## [0.10.1] - 2026-12-03
 
 Training can now export its best checkpoint when it ends (`export_on_end`), and `train(device=...)` works
