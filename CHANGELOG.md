@@ -7,15 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-04
+
+Checkpoints are now loaded safely: a file that would need the full `pickle` machinery (and so could run
+arbitrary code) is refused unless you say you trust it. Official downloads and checkpoints written by
+`model.train(...)` need no change. The release also widens what CI checks (coverage of `nitid/`, the
+OpenVINO, tracking and MLflow tests) and turns on stricter lint rules.
+
 ### Changed
 
-- **Checkpoints now load with `torch.load(weights_only=True)`** (#8). A file that needs full `pickle` (custom classes, NumPy arrays) is refused with `UnsafeCheckpointError` instead of being loaded, because a pickle can run arbitrary code. Opt in for files you created or trust with `NITID(..., trust_checkpoint=True)`, `python -m nitid.convert_checkpoint --trust-checkpoint`, or `NITID_TRUST_CHECKPOINTS=1`; a trusted load prints a warning. Official nitid downloads and checkpoints written by `model.train(...)` load without any opt-in (checked against every official detection checkpoint). The pretrained HGNetV2 backbone files are also read with `weights_only=True`. See "Migrating" below if an older checkpoint now fails to load.
+- **Breaking: checkpoints now load with `torch.load(weights_only=True)`** (#8). A file that needs full `pickle` (custom classes, NumPy arrays) is refused with `UnsafeCheckpointError` instead of being loaded, because a pickle can run arbitrary code. Opt in for files you created or trust with `NITID(..., trust_checkpoint=True)`, `python -m nitid.convert_checkpoint --trust-checkpoint`, or `NITID_TRUST_CHECKPOINTS=1`; a trusted load prints a warning. Official nitid downloads and checkpoints written by `model.train(...)` load without any opt-in (checked against every official detection checkpoint). The pretrained HGNetV2 backbone files are also read with `weights_only=True`. See "Migrating" below if an older checkpoint now fails to load.
 - `convert()` in `nitid.convert_checkpoint` takes a keyword-only `trust_checkpoint` argument; `load_checkpoint` and `load_checkpoint_state` take a keyword-only `trust`.
+- `SECURITY.md` now lists the current minor (0.11.x) as the supported series and says only the latest minor release gets security fixes; a unit test fails when the current minor is missing from it, and the release steps in `CONTRIBUTING.md` mention it.
+- CI: coverage now also measures `nitid/` (with `codecov.yml`), and a new job runs the tests that need the OpenVINO, tracking and MLflow extras, which CI never ran before. `docs/testing.md` explains coverage and the tests that are skipped on a standard runner (#73, #75).
+- Lint: ruff now also enforces the `B` (bugbear), `UP` (pyupgrade) and `S` (security) rule families, with each exclusion justified in `pyproject.toml` (#74).
 
 ### Migrating
 
 If `NITID("old.pth")` raises `UnsafeCheckpointError`, the file holds objects other than tensors. If you made it or trust its source, load it with `trust_checkpoint=True`. Checkpoints written by this version (`model.train(...)`) never need the opt-in. See `docs/troubleshooting.md`.
-- `SECURITY.md` now lists 0.10.x as the supported series and says only the latest minor release gets security fixes; a unit test fails when the current minor is missing from it, and the release steps in `CONTRIBUTING.md` mention it.
 
 ## [0.10.1] - 2026-12-03
 
@@ -252,7 +261,8 @@ from now on.
   default `runs/mlflow` is stored as SQLite instead of MLflow's file store,
   which MLflow 3 refuses by default.
 
-[Unreleased]: https://github.com/Nitidio/nitid/compare/v0.10.1...HEAD
+[Unreleased]: https://github.com/Nitidio/nitid/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/Nitidio/nitid/compare/v0.10.1...v0.11.0
 [0.10.1]: https://github.com/Nitidio/nitid/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/Nitidio/nitid/compare/v0.9.6...v0.10.0
 [0.9.6]: https://github.com/Nitidio/nitid/compare/v0.9.5...v0.9.6
