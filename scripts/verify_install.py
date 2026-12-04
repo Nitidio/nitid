@@ -139,10 +139,12 @@ def _stop(process: subprocess.Popen[str]) -> int:
             process.send_signal(signal.SIGINT)
     try:
         return process.wait(timeout=STUDIO_STOP_TIMEOUT_S)
-    except subprocess.TimeoutExpired:
+    except subprocess.TimeoutExpired as exc:
         process.kill()
         process.wait()
-        raise RuntimeError(f"Studio did not stop within {STUDIO_STOP_TIMEOUT_S:.0f} s of Ctrl+C")
+        raise RuntimeError(
+            f"Studio did not stop within {STUDIO_STOP_TIMEOUT_S:.0f} s of Ctrl+C"
+        ) from exc
 
 
 def verify_studio(*, require_ui: bool = False) -> bool:

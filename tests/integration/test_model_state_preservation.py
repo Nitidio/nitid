@@ -116,10 +116,10 @@ def test_predict_matches_independent_deployed_copy(
 
     model = DFINE(tiny_checkpoint, device="cpu", verbose=False)
     deployed = copy.deepcopy(model._model)
-    deploy = getattr(deployed, "deploy")
+    deploy = deployed.deploy
     assert callable(deploy)
     deploy()
-    setattr(deployed, "_deployed", True)
+    deployed._deployed = True
 
     expected = _as_list(
         DFINEPredictor(deployed, model._cfg, model.device, model.names).run(

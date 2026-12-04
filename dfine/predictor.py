@@ -6,9 +6,9 @@ Called internally by DFINE.predict(). Not part of the public API.
 from __future__ import annotations
 
 import time
+from collections.abc import Callable, Generator
 from contextlib import nullcontext
 from pathlib import Path
-from typing import Callable, Generator
 
 import torch
 

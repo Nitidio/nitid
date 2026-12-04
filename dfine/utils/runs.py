@@ -6,9 +6,9 @@ import importlib.metadata
 import os
 import platform
 import tempfile
+from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Iterator, Mapping
 
 import torch
 import yaml

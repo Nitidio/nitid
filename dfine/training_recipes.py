@@ -167,9 +167,7 @@ def normalize_training_recipe(recipe: str) -> TrainingRecipeName:
         return "default"
     if normalized == "deim":
         return "deim"
-    raise ValueError(
-        "Unknown training recipe {!r}. Supported recipes: default, deim".format(recipe)
-    )
+    raise ValueError(f"Unknown training recipe {recipe!r}. Supported recipes: default, deim")
 
 
 def resolve_training_recipe(recipe: str, *, task: str) -> TrainingRecipe:

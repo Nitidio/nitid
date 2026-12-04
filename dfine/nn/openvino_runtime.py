@@ -83,7 +83,7 @@ class OpenVINORawModel:
         self._output_names = output_names
         self._local = threading.local()
 
-    def deploy(self) -> "OpenVINORawModel":
+    def deploy(self) -> OpenVINORawModel:
         return self
 
     def _infer_request(self):
@@ -102,7 +102,7 @@ class OpenVINORawModel:
 
 
 def compile_raw_openvino(
-    exporter: "DFINEExporter", *, imgsz: int, ov_device: str
+    exporter: DFINEExporter, *, imgsz: int, ov_device: str
 ) -> OpenVINORawModel:
     """
     Trace ``exporter``'s deployed model to a raw (non-postprocessed) OpenVINO

@@ -344,7 +344,7 @@ Export = Callable[[Path, str, Path], None]
 
 def default_fetch(entry: Mapping[str, Any], destination: Path) -> None:
     """Download the pinned release asset (same mechanism as ``dfine.utils.downloads``)."""
-    urlretrieve(str(entry["url"]), destination)
+    urlretrieve(str(entry["url"]), destination)  # noqa: S310 - the URL comes from the audited lock
 
 
 def wrap_checkpoint(entry: Mapping[str, Any], raw: Path, destination: Path) -> Path:

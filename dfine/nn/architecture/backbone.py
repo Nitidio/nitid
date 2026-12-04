@@ -462,7 +462,7 @@ class HGNetv2(nn.Module):
 
         # stages
         self.stages = nn.ModuleList()
-        for i, k in enumerate(stage_config):
+        for k in stage_config:
             (
                 in_channels,
                 mid_channels,

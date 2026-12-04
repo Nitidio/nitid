@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterator
 
 import cv2
 import numpy as np
@@ -61,7 +61,7 @@ class FrameSource(ABC):
     def __iter__(self) -> Iterator[Frame]:
         """Yield frames in source order."""
 
-    def close(self) -> None:
+    def close(self) -> None:  # noqa: B027 - an optional hook, not abstract
         """Release source resources. Implementations may override."""
 
     def __enter__(self) -> FrameSource:
@@ -78,7 +78,7 @@ class FrameSink(ABC):
     def write(self, frame: Frame) -> None:
         """Write one frame."""
 
-    def close(self) -> None:
+    def close(self) -> None:  # noqa: B027 - an optional hook, not abstract
         """Flush and release sink resources. Implementations may override."""
 
     def __enter__(self) -> FrameSink:

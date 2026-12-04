@@ -586,7 +586,7 @@ def _execute(argv: list[str]) -> None:
             results = model.track(source, **kwargs)
             frame_count = 0
             save_paths: list[str] = []
-            for frame_count, result in enumerate(results, start=1):
+            for frame_count, result in enumerate(results, start=1):  # noqa: B007 - read after the loop
                 save_path = getattr(result, "save_path", None)
                 if save_path and save_path not in save_paths:
                     save_paths.append(save_path)
@@ -616,7 +616,7 @@ def main(argv: list[str] | None = None, report_dir: str | Path = "runs/bugreport
     argv = list(argv or sys.argv)
     report_requested = "--report" in argv[2:]
     if report_requested:
-        argv = [token for token in argv if token != "--report"]
+        argv = [token for token in argv if token != "--report"]  # noqa: S105 - a CLI token, not a secret
 
     command = argv[1].lower() if len(argv) > 1 else ""
     if not report_requested:

@@ -64,7 +64,7 @@ def sha256_stream(chunks: Iterator[bytes]) -> tuple[str, int]:
 
 
 def _open(url: str, timeout: float) -> Any:
-    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})  # noqa: S310 - URL comes from the audited lock
     return urllib.request.urlopen(request, timeout=timeout)  # noqa: S310 - URL comes from the audited lock
 
 
