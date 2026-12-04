@@ -9,8 +9,19 @@ def _random_frame(seed=42, shape=(480, 640, 3)):
     return rng.integers(0, 255, shape, dtype=np.uint8)
 
 
-def test_openvino_backend_matches_torch_backend(tiny_checkpoint):
-    pytest.importorskip("openvino", reason="openvino not installed")
+def test_openvino_backend_matches_torch_backend(tiny_checkpoint, monkeypatch):
+    ov = pytest.importorskip("openvino", reason="openvino not installed")
+    # On CPUs with AMX/AVX512-BF16, OpenVINO runs in bfloat16 unless told otherwise, which moves
+    # the logits by about 0.02. This test checks that the exported graph matches PyTorch, so it
+    # pins float32; the default precision is a speed/accuracy choice made by OpenVINO.
+    original_compile = ov.Core.compile_model
+
+    def compile_f32(self, model, device, config=None):
+        return original_compile(
+            self, model, device, {**(config or {}), "INFERENCE_PRECISION_HINT": "f32"}
+        )
+
+    monkeypatch.setattr(ov.Core, "compile_model", compile_f32)
     from dfine import DFINE
     from dfine.utils.sources import LoadSource
 
