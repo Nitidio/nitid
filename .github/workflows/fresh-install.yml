@@ -1,0 +1,73 @@
+name: Fresh install
+
+# CI installs from uv.lock, which hides breakage in the newest releases of our dependencies.
+# This workflow installs the published package the way a user does (no lock) once a week, so a
+# broken ecosystem release shows up here and not in a bug report. It found no problem on the day
+# it was added; the incident that motivated it is in CHANGELOG 0.11.0 (opentelemetry-api 1.46).
+
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  published:
+    name: Latest release works from a fresh install
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install the latest release from PyPI, without a lock
+        run: |
+          python -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install -q \
+            --index-url https://download.pytorch.org/whl/cpu \
+            --extra-index-url https://pypi.org/simple \
+            "nitid[studio]"
+          "$RUNNER_TEMP/venv/bin/pip" list | grep -i -E "^(nitid|torch|fastapi|starlette|uvicorn|opentelemetry-api) "
+
+      - name: Verify the installed package and Studio
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/venv/bin/python" "$GITHUB_WORKSPACE/scripts/verify_install.py" --require-ui
+
+  newest-opentelemetry:
+    # Informational: never fails the run. It says whether the `opentelemetry-api<1.46` cap in the
+    # `studio` extra can be removed (see pyproject.toml).
+    name: Could the opentelemetry-api cap be removed?
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install the latest release, then force the newest opentelemetry-api
+        run: |
+          python -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install -q \
+            --index-url https://download.pytorch.org/whl/cpu \
+            --extra-index-url https://pypi.org/simple \
+            "nitid[studio]"
+          "$RUNNER_TEMP/venv/bin/pip" install -q --upgrade opentelemetry-api
+          "$RUNNER_TEMP/venv/bin/pip" list | grep -i -E "^(fastapi|opentelemetry-api) "
+
+      - name: Verify and report
+        run: |
+          cd "$RUNNER_TEMP"
+          if "$RUNNER_TEMP/venv/bin/python" "$GITHUB_WORKSPACE/scripts/verify_install.py" --require-ui; then
+            echo "::notice title=opentelemetry-api cap::Studio works with the newest opentelemetry-api. Remove the cap from the studio extra in pyproject.toml, its test in tests/unit/test_project_metadata.py and refresh the lock file."
+          else
+            echo "::warning title=opentelemetry-api cap::Studio still fails with the newest opentelemetry-api. Keep the cap."
+          fi

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- CI: a weekly "Fresh install" workflow installs the latest published `nitid[studio]` without `uv.lock` and runs `scripts/verify_install.py`, so a broken release of a dependency shows up in a scheduled run and not in a bug report. A second, informational job says whether the `opentelemetry-api<1.46` cap can be removed.
+
 ## [0.11.0] - 2026-12-04
 
 Checkpoints are now loaded safely: a file that would need the full `pickle` machinery (and so could run
