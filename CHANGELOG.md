@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Studio no longer answers every request with HTTP 500 in a fresh `pip install "nitid[studio]"`. `opentelemetry-api` 1.46.0 changed an internal function that FastAPI's built-in telemetry still calls with the old arguments, so the `studio` extra now requires `opentelemetry-api<1.46` until FastAPI supports it. Found by the "Installed wheel acceptance" CI job; it also affects 0.10.1. If you already installed and see the error, run `pip install "opentelemetry-api<1.46"`.
+
 ### Changed
 
 - **Checkpoints now load with `torch.load(weights_only=True)`** (#8). A file that needs full `pickle` (custom classes, NumPy arrays) is refused with `UnsafeCheckpointError` instead of being loaded, because a pickle can run arbitrary code. Opt in for files you created or trust with `NITID(..., trust_checkpoint=True)`, `python -m nitid.convert_checkpoint --trust-checkpoint`, or `NITID_TRUST_CHECKPOINTS=1`; a trusted load prints a warning. Official nitid downloads and checkpoints written by `model.train(...)` load without any opt-in (checked against every official detection checkpoint). The pretrained HGNetV2 backbone files are also read with `weights_only=True`. See "Migrating" below if an older checkpoint now fails to load.
