@@ -10,8 +10,6 @@ from pathlib import Path
 from urllib.parse import urlparse
 from urllib.request import urlretrieve
 
-import torch
-
 from dfine.data import COCO_NAMES
 from dfine.nn.configs import make_model_config
 from dfine.tasks import normalize_task
@@ -301,6 +299,7 @@ def download_model(
                 config=make_model_config(asset.model, task=asset.task),
                 names_file=str(names),
                 output=str(out_path),
+                trust_checkpoint=asset.sha256 is not None,
             )
 
     return out_path
@@ -317,9 +316,11 @@ def _wrap_semantic_initialization(
 
     from dfine.nn.build import build_model
     from dfine.nn.transfer import compatible_pretrained_state
-    from dfine.utils.checkpoint import save_checkpoint
+    from dfine.utils.checkpoint import save_checkpoint, torch_load
 
-    raw_checkpoint = torch.load(raw_path, map_location="cpu", weights_only=False)
+    # The download was checked against the SHA-256 pinned in the registry, so a full-pickle
+    # fallback is acceptable here; without a pinned hash the load stays safe-only.
+    raw_checkpoint = torch_load(raw_path, trust=asset.sha256 is not None)
     if not isinstance(raw_checkpoint, Mapping):
         raise TypeError("Downloaded checkpoint must contain a state mapping")
     ema = raw_checkpoint.get("ema")

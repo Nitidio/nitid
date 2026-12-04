@@ -502,7 +502,7 @@ class HGNetv2(nn.Module):
             try:
                 model_path = local_model_dir + "PPHGNetV2_" + name + "_stage1.pth"
                 if os.path.exists(model_path):
-                    state = torch.load(model_path, map_location="cpu")
+                    state = torch.load(model_path, map_location="cpu", weights_only=True)
                     print(f"Loaded stage1 {name} HGNetV2 from local file.")
                 else:
                     # If the file doesn't exist locally, download from the URL
@@ -524,12 +524,15 @@ class HGNetv2(nn.Module):
                             + RESET
                         )
                         state = torch.hub.load_state_dict_from_url(
-                            download_url, map_location="cpu", model_dir=local_model_dir
+                            download_url,
+                            map_location="cpu",
+                            model_dir=local_model_dir,
+                            weights_only=True,
                         )
                         synchronize()
                     else:
                         synchronize()
-                        state = torch.load(local_model_dir)
+                        state = torch.load(local_model_dir, weights_only=True)
 
                     print(f"Loaded stage1 {name} HGNetV2 from URL.")
 

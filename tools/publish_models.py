@@ -353,9 +353,10 @@ def wrap_checkpoint(entry: Mapping[str, Any], raw: Path, destination: Path) -> P
     A file that already holds ``config``/``model``/``names`` is used as it is. A raw upstream
     checkpoint is wrapped like ``dfine.utils.downloads.download_model`` does.
     """
-    import torch
+    from dfine.utils.checkpoint import torch_load
 
-    loaded = torch.load(raw, map_location="cpu", weights_only=False)
+    # ``raw`` was verified against the lock; a full-pickle fallback is acceptable for it.
+    loaded = torch_load(raw, trust=True)
     if isinstance(loaded, dict) and {"config", "model", "names"} <= set(loaded):
         return raw
     del loaded
@@ -375,6 +376,7 @@ def wrap_checkpoint(entry: Mapping[str, Any], raw: Path, destination: Path) -> P
             config=make_model_config(backend, task=task),
             names_file=str(names),
             output=str(destination),
+            trust_checkpoint=True,
         )
     return destination
 
