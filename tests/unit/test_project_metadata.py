@@ -44,14 +44,23 @@ def test_security_policy_supports_the_current_minor():
     )
 
 
-def test_studio_extra_caps_opentelemetry_api_below_1_46():
-    """opentelemetry-api 1.46.0 breaks FastAPI's telemetry (every request returns HTTP 500).
-
-    A fresh ``pip install nitid[studio]`` resolves the newest versions, so the cap in the
-    ``studio`` extra is what keeps Studio working. Remove it, and this test, together once
-    FastAPI supports 1.46; the "Installed wheel acceptance" CI job proves it still works.
-    """
+def _studio_extra() -> str:
     text = (ROOT / "pyproject.toml").read_text()
     studio = re.search(r"^studio = \[(.*?)^\]", text, flags=re.MULTILINE | re.DOTALL)
     assert studio, "studio extra missing from pyproject.toml"
-    assert re.search(r'"opentelemetry-api<1\.46"', studio.group(1))
+    return studio.group(1)
+
+
+def test_studio_extra_excludes_opentelemetry_api_1_46_0():
+    """opentelemetry-api 1.46.0 with FastAPI <= 0.165.1 makes every Studio request return HTTP 500.
+
+    A fresh ``pip install nitid[studio]`` resolves the newest versions, so the ``studio`` extra
+    must keep 1.46.0 out. 1.46.1 fixes it on the opentelemetry side and FastAPI 0.166.0 on its
+    side, so excluding only 1.46.0 is enough.
+    """
+    assert re.search(r'"opentelemetry-api!=1\.46\.0"', _studio_extra())
+
+
+def test_studio_extra_does_not_cap_opentelemetry_api():
+    """The old ``<1.46`` cap is gone: it would hold back every later fix and security release."""
+    assert not re.search(r'"opentelemetry-api[^"]*<', _studio_extra())

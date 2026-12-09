@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The `studio` extra no longer caps `opentelemetry-api<1.46`; it now only excludes `opentelemetry-api==1.46.0`. The HTTP 500 from 0.11.0's notes happens only with `opentelemetry-api` 1.46.0 and FastAPI 0.165.1 or older; `opentelemetry-api` 1.46.1 and FastAPI 0.166.0 each fix it. Checked by starting Studio 0.11.0 in a clean environment with each combination: only 0.165.1 + 1.46.0 returned 500.
+
 ## [0.11.0] - 2026-12-04
 
 Checkpoints are now loaded safely: a file that would need the full `pickle` machinery (and so could run
