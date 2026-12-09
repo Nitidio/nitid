@@ -52,3 +52,9 @@ OpenVINO compiled the model in bfloat16 by default and the logits differed from 
 (1e-6 with `INFERENCE_PRECISION_HINT=f32`). The parity test now pins float32. Whether `nitid` should
 expose the precision for `backend="openvino"` is an open product question, because bfloat16 is faster
 and slightly less exact.
+
+## Fresh install check (weekly)
+
+Every other CI job installs from `uv.lock`, which pins dependency versions and so cannot see a broken release of a dependency. The `Fresh install` workflow (`.github/workflows/fresh-install.yml`, Mondays and on demand) installs the latest published `nitid[studio]` with no lock and runs `scripts/verify_install.py --require-ui` against it, the same script the wheel acceptance job uses. A red run means a new dependency release broke a fresh install: reproduce it in a clean virtual environment before blaming a recent change. This is how the `opentelemetry-api` 1.46 incident would have been caught a week earlier.
+
+A second job, which never fails the run, installs the newest `opentelemetry-api` over the capped one and prints a notice when Studio works again with it, meaning the cap in the `studio` extra can be removed.
