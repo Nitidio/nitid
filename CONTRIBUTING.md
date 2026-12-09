@@ -238,6 +238,11 @@ trusted publisher, so no API token is stored in the repository.
    marked as pre-releases. Re-running the job updates the release instead of
    failing. Preview the notes locally with
    `python scripts/changelog_notes.py 0.9.1`.
+5. The `notify-site` job then asks Nitidio/nitid-site to redeploy, so
+   `https://nitid.io/llms.txt` shows the new version. It needs the
+   `SITE_DISPATCH_TOKEN` secret. See
+   [docs/site-release-sync.md](docs/site-release-sync.md), including the manual
+   review of the llms text after each release.
 
 Running the workflow by hand (`workflow_dispatch`) publishes the same build to
 TestPyPI instead. Use it as a dry run before a release.
