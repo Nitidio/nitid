@@ -49,6 +49,7 @@ nav:
       - Roadmap: roadmap.md
       - Brand: brand.md
       - Decision records: adr/index.md
+      - nitid.io release sync: site-release-sync.md
   - Contributing:
       - Onboarding: onboarding.md
       - Testing and coverage: testing.md

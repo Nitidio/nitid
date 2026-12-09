@@ -68,3 +68,7 @@ The converter prefers EMA weights when present. Model weights always come from t
 Integration tests build compact detection and segmentation checkpoints at runtime, so tests do not download pretrained weights. Add focused unit coverage for parsing and utilities, and integration coverage for public prediction, training, validation, and export behavior.
 
 Some exporters require platform-specific runtimes. TensorRT needs a compatible NVIDIA environment; OpenVINO tests require the optional OpenVINO dependencies.
+
+## Release to nitid.io
+
+`release.yml` ends with the `notify-site` job, which calls `.github/workflows/notify-site.yml`. That workflow sends `repository_dispatch` `nitid-release` to Nitidio/nitid-site using the secret `SITE_DISPATCH_TOKEN`. Do not replace the direct call with `on: release` alone, because a release created with `GITHUB_TOKEN` starts no workflows. Keep the event name in step with the site's `deploy.yml`. Tests: `tests/unit/test_notify_site_workflow.py`. Human guide: `docs/site-release-sync.md`.
