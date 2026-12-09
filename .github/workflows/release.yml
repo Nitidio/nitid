@@ -175,3 +175,15 @@ jobs:
               --verify-tag \
               "${flags[@]}"
           fi
+
+  # The release above is created with GITHUB_TOKEN, which starts no `release`
+  # workflows, so call the site notifier directly. Failing here does not undo
+  # the PyPI upload or the GitHub Release; re-run this job or run
+  # "Notify nitid.io" by hand.
+  notify-site:
+    name: Update nitid.io
+    if: github.ref_type == 'tag'
+    needs: github-release
+    uses: ./.github/workflows/notify-site.yml
+    secrets:
+      SITE_DISPATCH_TOKEN: ${{ secrets.SITE_DISPATCH_TOKEN }}

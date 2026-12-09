@@ -1,0 +1,48 @@
+name: Notify nitid.io
+
+# Asks Nitidio/nitid-site to redeploy so https://nitid.io/llms.txt and
+# llms-full.txt show the new version, date and release history.
+#
+# Why three triggers:
+# - workflow_call: release.yml creates the GitHub Release with GITHUB_TOKEN, and
+#   events caused by GITHUB_TOKEN start no workflow runs, so `release: published`
+#   would never fire for our own releases. release.yml calls this file instead.
+# - release published: covers a release published by hand in the GitHub UI.
+#   `published` (not `released`) also fires for pre-releases and drafts made public.
+# - workflow_dispatch: resend by hand.
+# A duplicate dispatch is harmless: the site renders from the Releases API.
+#
+# Needs the secret SITE_DISPATCH_TOKEN: fine-grained token limited to
+# Nitidio/nitid-site, permission Contents: read and write.
+# The site side is documented in Nitidio/nitid-site docs/llms-txt.md.
+
+on:
+  workflow_call:
+    secrets:
+      SITE_DISPATCH_TOKEN:
+        required: true
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  dispatch:
+    name: Send repository_dispatch to nitid-site
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send nitid-release event
+        env:
+          GH_TOKEN: ${{ secrets.SITE_DISPATCH_TOKEN }}
+          TAG: ${{ github.event.release.tag_name || github.ref_name }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::Secret SITE_DISPATCH_TOKEN is not set (see docs/site-release-sync.md)"
+            exit 1
+          fi
+          gh api --method POST repos/Nitidio/nitid-site/dispatches \
+            -f event_type=nitid-release \
+            -f "client_payload[tag]=$TAG" \
+            -f "client_payload[source]=$GITHUB_REPOSITORY"
+          echo "Sent nitid-release ($TAG) to Nitidio/nitid-site."
