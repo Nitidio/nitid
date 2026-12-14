@@ -72,3 +72,7 @@ Some exporters require platform-specific runtimes. TensorRT needs a compatible N
 ## Release to nitid.io
 
 `release.yml` ends with the `notify-site` job, which calls `.github/workflows/notify-site.yml`. That workflow sends `repository_dispatch` `nitid-release` to Nitidio/nitid-site using the secret `SITE_DISPATCH_TOKEN`. Do not replace the direct call with `on: release` alone, because a release created with `GITHUB_TOKEN` starts no workflows. Keep the event name in step with the site's `deploy.yml`. Tests: `tests/unit/test_notify_site_workflow.py`. Human guide: `docs/site-release-sync.md`.
+
+## PyPI download counts
+
+PyPI shows no download counts. `tools/pypi_downloads.py` reads pypistats.org (default, no account) or BigQuery `bigquery-public-data.pypi.file_downloads` (`--source bigquery --project P`, needs `bq` signed in; `--by month|version|installer|system|ci|country`; `--print-sql` and `--dry-run` cost nothing). Every query must keep the `timestamp` filter: the table is partitioned by it. Downloads are not users: mirrors download every file of every release, and rows with no operating system are robots. Snapshot 2026-12-14: 4,615 with mirrors, 1,096 without, 184 with a real installer. From cloud sessions pypistats.org and pepy.tech are blocked by the proxy; WebFetch reaches them. Tests: `tests/unit/test_pypi_downloads.py`, `tests/integration/test_pypi_downloads_cli.py`. Human guide: `docs/pypi-downloads.md`.
