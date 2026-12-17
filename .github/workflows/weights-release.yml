@@ -1,0 +1,81 @@
+name: Weights release
+
+# Publishes nitid's own copy of the COCO detection checkpoints as a GitHub Release
+# (tag weights-vN), which dfine/utils/downloads.py downloads from
+# (NITID_WEIGHTS_RELEASE_ROOT). tools/mirror_weights.py downloads every file from the
+# upstream D-FINE release, checks it against the SHA-256 pinned in the registry, adds the
+# licence and notice, and then checks the published release by downloading it again.
+#
+# Assets are never overwritten: a published file must keep its hash, because released
+# nitid versions pin it. To change a file, register a new tag (weights-v2) in downloads.py.
+#
+# The release is created with GITHUB_TOKEN, so it starts no `release` workflows: the
+# nitid.io notifier (notify-site.yml) does not run for it, which is intended.
+# Human guide: docs/pretrained-weights.md.
+
+on:
+  push:
+    tags: ["weights-v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    name: Mirror and publish the weights
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: uv sync --locked
+
+      - name: Check the tag matches the registry
+        id: tag
+        run: |
+          tag=$(uv run python -m tools.mirror_weights tag)
+          if [ "$GITHUB_REF_TYPE" = "tag" ] && [ "$GITHUB_REF_NAME" != "$tag" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match NITID_WEIGHTS_TAG $tag"
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+      - name: Download from upstream and verify
+        run: uv run python -m tools.mirror_weights build --out dist-weights
+
+      - name: Create the release or add missing assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          shopt -s extglob
+          assets=(dist-weights/!(release-notes.md))
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            existing=$(gh release view "$TAG" --json assets --jq '.assets[].name')
+            missing=()
+            for path in "${assets[@]}"; do
+              grep -qxF "$(basename "$path")" <<< "$existing" || missing+=("$path")
+            done
+            if [ ${#missing[@]} -gt 0 ]; then
+              gh release upload "$TAG" "${missing[@]}"
+            fi
+          else
+            gh release create "$TAG" "${assets[@]}" \
+              --title "Pretrained weights ${TAG#weights-} (D-FINE COCO)" \
+              --notes-file dist-weights/release-notes.md \
+              --prerelease \
+              --latest=false \
+              --target "$GITHUB_SHA"
+          fi
+
+      - name: Check the published release
+        run: uv run python -m tools.mirror_weights verify

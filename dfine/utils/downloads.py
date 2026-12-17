@@ -15,7 +15,15 @@ from dfine.nn.configs import make_model_config
 from dfine.tasks import normalize_task
 from nitid.convert_checkpoint import convert as convert_checkpoint
 
-_RELEASE_ROOT = "https://github.com/Peterande/storage/releases/download/dfinev1.0"
+#: Upstream D-FINE release that publishes the official checkpoints (Apache-2.0).
+_UPSTREAM_RELEASE_ROOT = "https://github.com/Peterande/storage/releases/download/dfinev1.0"
+#: GitHub Release of this repository that mirrors the COCO detection checkpoints, byte for
+#: byte. A release tag is immutable in practice (``tools/mirror_weights.py`` refuses to
+#: overwrite an asset), and every file is checked against the SHA-256 pinned below.
+NITID_WEIGHTS_TAG = "weights-v1"
+NITID_WEIGHTS_RELEASE_ROOT = (
+    f"https://github.com/Nitidio/nitid/releases/download/{NITID_WEIGHTS_TAG}"
+)
 # Pinned to a commit so that the files (and the SHA-256 values in studio/models.lock.json)
 # cannot change under a release; ``resolve/main`` would follow every later push.
 _SEGMENT_REVISION = "79572c466448db97aa2b2f029c907d8e6b2a42fc"
@@ -33,6 +41,9 @@ class ModelAsset:
     filename: str
     sha256: str | None = None
     notice: str | None = None
+    #: Where the file was first published when ``url`` is a mirror of it (provenance only;
+    #: nitid never downloads from here when ``url`` is set to the mirror).
+    upstream_url: str | None = None
 
     @property
     def name(self) -> str:
@@ -46,9 +57,10 @@ def _asset(
     checkpoint: str,
     *,
     task: str = "detect",
-    release_root: str = _RELEASE_ROOT,
+    release_root: str = _UPSTREAM_RELEASE_ROOT,
     sha256: str | None = None,
     notice: str | None = None,
+    upstream_root: str | None = None,
 ) -> ModelAsset:
     return ModelAsset(
         model=model,
@@ -64,6 +76,20 @@ def _asset(
                 else f"{model}_{weights}_wrapped.pth"
             )
         ),
+        sha256=sha256,
+        notice=notice,
+        upstream_url=None if upstream_root is None else f"{upstream_root}/{checkpoint}",
+    )
+
+
+def _mirrored_coco(model: str, sha256: str, *, notice: str | None = None) -> ModelAsset:
+    """COCO detection checkpoint served from nitid's own ``weights-v1`` release."""
+    return _asset(
+        model,
+        "coco",
+        f"{model}_coco.pth",
+        release_root=NITID_WEIGHTS_RELEASE_ROOT,
+        upstream_root=_UPSTREAM_RELEASE_ROOT,
         sha256=sha256,
         notice=notice,
     )
@@ -83,11 +109,9 @@ _NANO_DETECT_NOTICE = (
 
 MODEL_REGISTRY: dict[str, dict[str, ModelAsset]] = {
     "dfine_n": {
-        "coco": _asset(
+        "coco": _mirrored_coco(
             "dfine_n",
-            "coco",
-            "dfine_n_coco.pth",
-            sha256="41973938d2784d38a9836990d805b8392855ebf611aba55f0f7add90e110744c",
+            "41973938d2784d38a9836990d805b8392855ebf611aba55f0f7add90e110744c",
             notice=_NANO_DETECT_NOTICE,
         ),
     },
@@ -98,7 +122,10 @@ MODEL_REGISTRY: dict[str, dict[str, ModelAsset]] = {
             "dfine_s_obj2coco.pth",
             notice=_OBJECTS365_NOTICE,
         ),
-        "coco": _asset("dfine_s", "coco", "dfine_s_coco.pth"),
+        "coco": _mirrored_coco(
+            "dfine_s",
+            "48a6c8cc43eb57186843f752e2e8461ddd3326e0d3c575e71e6e960844683e89",
+        ),
     },
     "dfine_m": {
         "obj2coco": _asset(
@@ -107,7 +134,10 @@ MODEL_REGISTRY: dict[str, dict[str, ModelAsset]] = {
             "dfine_m_obj2coco.pth",
             notice=_OBJECTS365_NOTICE,
         ),
-        "coco": _asset("dfine_m", "coco", "dfine_m_coco.pth"),
+        "coco": _mirrored_coco(
+            "dfine_m",
+            "b44a7586bf490858c7b8bce9e44bd025cb88724df9a07a8deb3ae1c12e608195",
+        ),
     },
     "dfine_l": {
         "obj2coco": _asset(
@@ -116,7 +146,10 @@ MODEL_REGISTRY: dict[str, dict[str, ModelAsset]] = {
             "dfine_l_obj2coco_e25.pth",
             notice=_OBJECTS365_NOTICE,
         ),
-        "coco": _asset("dfine_l", "coco", "dfine_l_coco.pth"),
+        "coco": _mirrored_coco(
+            "dfine_l",
+            "f1d76b20c06610e03fa833ac9524337635e5e74204f22f4f8721174f19303d78",
+        ),
     },
     "dfine_x": {
         "obj2coco": _asset(
@@ -125,7 +158,10 @@ MODEL_REGISTRY: dict[str, dict[str, ModelAsset]] = {
             "dfine_x_obj2coco.pth",
             notice=_OBJECTS365_NOTICE,
         ),
-        "coco": _asset("dfine_x", "coco", "dfine_x_coco.pth"),
+        "coco": _mirrored_coco(
+            "dfine_x",
+            "9a82252f2d0426b2c24e99905c36c33a4ea850f247c247bda76fb5f76daea123",
+        ),
     },
 }
 

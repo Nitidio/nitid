@@ -9,7 +9,7 @@ from dfine.nitid import NITID
 from dfine.results import SemanticMask
 from dfine.utils.reporting import BugReport, bugreport
 
-__version__ = "0.11.0"
+__version__ = "0.12.0"
 __all__ = [
     "BugReport",
     "DFINE",
