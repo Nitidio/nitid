@@ -44,11 +44,12 @@ configuration is at hand. No GitHub account is needed. To use the package from
 PyPI instead, see [Without a clone](#without-a-clone).
 
 **Pretrained weights.** These are not stored in the nitid repository.
-`NITID("nitid1s", task="detect")` downloads the original D-FINE weights from a
-public GitHub release (`github.com/Peterande/storage`). Instance segmentation
+`NITID("nitid1s", task="detect")` downloads the original D-FINE COCO weights from
+nitid's own public GitHub release (`github.com/Nitidio/nitid`, tag `weights-v1`; see
+[Pretrained weights](pretrained-weights.md)). Instance segmentation
 weights come from a public Hugging Face repository (`huggingface.co/ArgoSA/D-FINE-seg`).
 No account or token is needed. The machine needs outbound HTTPS to `github.com`,
-`objects.githubusercontent.com`, `huggingface.co`, `pypi.org`,
+`release-assets.githubusercontent.com`, `objects.githubusercontent.com`, `huggingface.co`, `pypi.org`,
 `files.pythonhosted.org` and `download.pytorch.org`. The dataset in step 2 also downloads from
 `github.com`. The wrapped checkpoint is saved in the current directory, so run
 every command from the repository root.

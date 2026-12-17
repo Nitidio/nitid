@@ -105,8 +105,9 @@ uv run nitid download model=nitid1s task=detect
 Supported nitid model names are `nitid1n`, `nitid1s`, `nitid1m`, `nitid1l`,
 and `nitid1x`; the equivalent `dfine_*` names are also accepted. Select the
 task explicitly with `task=detect`, `task=segment`, or `task=semantic`.
-`nitid1n` has no detection checkpoint, so use it with `task=segment` or
-`task=semantic`. Select a weight variant explicitly when needed:
+The default detection weights (`coco`) download from nitid's own
+[`weights-v1` release](pretrained-weights.md) and are checked against a pinned SHA-256.
+Select a weight variant explicitly when needed:
 
 ```bash
 uv run nitid download model=nitid1s task=detect weights=coco

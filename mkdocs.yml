@@ -44,12 +44,14 @@ nav:
   - Export: export.md
   - Deployment: deployment.md
   - API Reference: api_reference.md
+  - Pretrained weights: pretrained-weights.md
   - Troubleshooting: troubleshooting.md
   - Project:
       - Roadmap: roadmap.md
       - Brand: brand.md
       - Decision records: adr/index.md
       - nitid.io release sync: site-release-sync.md
+      - PyPI download counts: pypi-downloads.md
   - Contributing:
       - Onboarding: onboarding.md
       - Testing and coverage: testing.md

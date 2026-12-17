@@ -267,3 +267,15 @@ mismatches).
 As a control, the script reproduced the already verified `dfine-s-coco` hash
 (`48a6c8cc…3e89`) from a fresh download. With these hashes `dfine-{m,l,x}-coco` pass the gate
 (`hostable: true`); the three `obj2coco` entries stay blocked by the Objects365 caveat only.
+
+## Update 2026-12-17: the COCO detection checkpoints are hosted by nitid
+
+The owner's legal decision that the checklist above waited for was taken on 2026-12-17
+([ADR-0007](../adr/0007-host-coco-detection-weights.md)): the five `dfine-{n,s,m,l,x}-coco`
+detection checkpoints are redistributed, unmodified, in the GitHub Release
+[`weights-v1`](https://github.com/Nitidio/nitid/releases/tag/weights-v1) of Nitidio/nitid, with
+the Apache-2.0 text (`LICENSE-D-FINE.txt`), a `NOTICE.md` naming the source and `SHA256SUMS`.
+From nitid 0.12.0 `dfine/utils/downloads.py` downloads them from there and checks the SHA-256
+recorded in this lock. The lock `url` keeps the upstream address as provenance; `hostable_reason`
+and `notes` record the mirror. The `obj2coco` entries stay `hostable: false` and are not mirrored;
+the segmentation weights are unchanged. How the release is built: `docs/pretrained-weights.md`.

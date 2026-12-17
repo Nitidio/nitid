@@ -162,6 +162,7 @@ def test_download_model_converts_selected_checkpoint(
 
     monkeypatch.setattr(downloads, "urlretrieve", fake_urlretrieve)
     monkeypatch.setattr(downloads, "convert_checkpoint", fake_convert)
+    monkeypatch.setattr(downloads, "_verify_sha256", lambda path, expected: None)
 
     out = downloads.download_model("dfine_s", weights=weights, output=tmp_path)
 
@@ -169,8 +170,11 @@ def test_download_model_converts_selected_checkpoint(
     assert out.read_bytes() == b"wrapped"
     assert calls["url"].endswith(raw_suffix)
     assert calls["weights"].endswith(raw_suffix)
-    # These assets have no SHA-256 pinned in the registry, so the load stays safe-only.
-    assert calls["trust_checkpoint"] is False
+    # coco is served from nitid's release with a pinned SHA-256 (so the full-pickle fallback is
+    # allowed); obj2coco still comes from upstream without one, so its load stays safe-only.
+    mirrored = weights != "obj2coco"
+    assert calls["trust_checkpoint"] is mirrored
+    assert calls["url"].startswith(downloads.NITID_WEIGHTS_RELEASE_ROOT) is mirrored
     assert calls["config"]["task"] == "detect"
     assert calls["config"]["num_classes"] == 80
     assert calls["config"]["HGNetv2"]["name"] == "B0"
@@ -321,7 +325,7 @@ def test_segment_downloads_are_pinned_and_match_models_lock():
 def test_full_pickle_fallback_is_allowed_only_for_assets_with_a_pinned_sha256(
     monkeypatch, tmp_path
 ):
-    """The nano COCO checkpoint has a SHA-256 in the registry; the small COCO one does not."""
+    """COCO checkpoints have a SHA-256 in the registry; the obj2coco ones do not."""
     trust_by_output: dict[str, bool] = {}
 
     def fake_urlretrieve(url, filename):
@@ -337,14 +341,17 @@ def test_full_pickle_fallback_is_allowed_only_for_assets_with_a_pinned_sha256(
     monkeypatch.setattr(downloads, "convert_checkpoint", fake_convert)
 
     assert downloads.get_model_asset("dfine_n", weights="coco").sha256
-    assert not downloads.get_model_asset("dfine_s", weights="coco").sha256
+    assert downloads.get_model_asset("dfine_s", weights="coco").sha256
+    assert not downloads.get_model_asset("dfine_s", weights="obj2coco").sha256
 
     downloads.download_model("dfine_n", output=tmp_path)
     downloads.download_model("dfine_s", output=tmp_path)
+    downloads.download_model("dfine_s", weights="obj2coco", output=tmp_path)
 
     assert trust_by_output == {
         "dfine_n_coco_wrapped.pth": True,
-        "dfine_s_coco_wrapped.pth": False,
+        "dfine_s_coco_wrapped.pth": True,
+        "dfine_s_obj2coco_wrapped.pth": False,
     }
 
 
@@ -366,3 +373,61 @@ def test_official_style_raw_checkpoint_wraps_without_trust(monkeypatch, tmp_path
     out = downloads.download_model("dfine_s", output=tmp_path)
 
     assert load_checkpoint_state(out)["task"] == "detect"
+
+
+def _lock_entries(task: str = "detect") -> dict[tuple[str, str], dict]:
+    import json
+
+    lock = json.loads(
+        (Path(__file__).resolve().parents[2] / "studio" / "models.lock.json").read_text()
+    )
+    return {
+        (e["nitid_model"], e["weights_variant"]): e for e in lock["entries"] if e["task"] == task
+    }
+
+
+def test_coco_detection_weights_download_from_nitids_own_release():
+    # 0.12.0: the default COCO detection weights are mirrored in Nitidio/nitid (weights-v1).
+    assert downloads.NITID_WEIGHTS_RELEASE_ROOT == (
+        "https://github.com/Nitidio/nitid/releases/download/weights-v1"
+    )
+    lock = _lock_entries()
+    for size in "nsmlx":
+        asset = downloads.get_model_asset(f"dfine_{size}")
+        name = f"dfine_{size}_coco.pth"
+        assert asset.url == f"{downloads.NITID_WEIGHTS_RELEASE_ROOT}/{name}"
+        # Provenance: the mirror is a byte copy of the upstream file with the audited hash.
+        entry = lock[(f"nitid1{size}", "coco")]
+        assert asset.upstream_url == entry["url"]
+        assert asset.upstream_url.endswith(f"/{name}")
+        assert asset.sha256 == entry["sha256"]
+        assert entry["sha256_status"] == "verified" and entry["hostable"] is True
+
+
+def test_obj2coco_is_not_mirrored_and_still_comes_from_upstream():
+    for size in "smlx":
+        asset = downloads.get_model_asset(f"dfine_{size}", "obj2coco")
+        assert asset.url.startswith("https://github.com/Peterande/storage/releases/")
+        assert asset.upstream_url is None
+        # obj2coco entries are hostable: false in the audited lock.
+        assert _lock_entries()[(f"nitid1{size}", "obj2coco")]["hostable"] is False
+
+
+def test_download_prints_the_mirror_url(monkeypatch, tmp_path, capsys):
+    seen = []
+
+    def fake_urlretrieve(url, filename):
+        seen.append(url)
+        Path(filename).write_bytes(b"raw")
+        return filename, None
+
+    monkeypatch.setattr(downloads, "urlretrieve", fake_urlretrieve)
+    monkeypatch.setattr(downloads, "_verify_sha256", lambda path, expected: None)
+    monkeypatch.setattr(
+        downloads, "convert_checkpoint", lambda **kwargs: Path(kwargs["output"]).write_bytes(b"w")
+    )
+
+    downloads.download_model("m", output=tmp_path)
+
+    assert seen == [f"{downloads.NITID_WEIGHTS_RELEASE_ROOT}/dfine_m_coco.pth"]
+    assert "Nitidio/nitid/releases/download/weights-v1" in capsys.readouterr().out

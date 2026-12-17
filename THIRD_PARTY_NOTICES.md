@@ -79,14 +79,21 @@ included with this notice in the wheel.
 
 ## Pretrained weights
 
-nitid does not redistribute pretrained weights. The official checkpoints are
-downloaded on first use from the sources their authors publish them in, and
-keep the licence given there:
+The official checkpoints are downloaded on first use and keep the licence their
+authors give them. Since nitid 0.12.0 the project redistributes one set of them,
+unmodified:
 
-- D-FINE detection checkpoints (`nitid1n`-`nitid1x`, `task="detect"`):
-  https://github.com/Peterande/storage/releases/tag/dfinev1.0, published with
-  https://github.com/Peterande/D-FINE.
-  License: Apache-2.0.
+- D-FINE COCO detection checkpoints (`nitid1n`-`nitid1x`, `task="detect"`,
+  `weights="coco"`, the default): published by the D-FINE authors at
+  https://github.com/Peterande/storage/releases/tag/dfinev1.0 with
+  https://github.com/Peterande/D-FINE, and mirrored byte for byte (same SHA-256)
+  in https://github.com/Nitidio/nitid/releases/tag/weights-v1, from where nitid
+  downloads them. License: Apache-2.0; the release carries the licence text
+  (`LICENSE-D-FINE.txt`) and a `NOTICE.md` naming the source. See
+  `docs/pretrained-weights.md` and ADR-0007.
+- D-FINE Objects365+COCO detection checkpoints (`weights="obj2coco"`, opt-in):
+  not redistributed; downloaded from the upstream release above.
+  License: Apache-2.0, with the Objects365 caveat below.
 - D-FINE-seg instance-segmentation checkpoints (`task="segment"`):
   https://huggingface.co/ArgoSA/D-FINE-seg.
   License: Apache-2.0 for the COCO checkpoints, as stated in the model card (the Hub's

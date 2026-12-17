@@ -7,11 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-17
+
+The default COCO detection weights now download from nitid's own GitHub Release instead of the
+D-FINE authors' storage, and every one of them is checked against a pinned SHA-256. Same files,
+byte for byte; nothing to change in your code.
+
 ### Changed
 
+- **Default detection weights download from Nitidio/nitid** ([ADR-0007](docs/adr/0007-host-coco-detection-weights.md)). `NITID("nitid1n/s/m/l/x")`, `nitid download` and Nitid Studio fetch `dfine_<size>_coco.pth` from the release [`weights-v1`](https://github.com/Nitidio/nitid/releases/tag/weights-v1), an unmodified copy of `Peterande/storage@dfinev1.0` with its Apache-2.0 licence, a `NOTICE.md` and `SHA256SUMS`. A firewall must allow `github.com` and `release-assets.githubusercontent.com`. The opt-in `obj2coco` weights are not mirrored and still come from upstream; segmentation weights are unchanged. Wrapped files already on disk keep working.
+- The SHA-256 of the `nitid1s/m/l/x` COCO detection checkpoints is now pinned (only `nitid1n` was before), so a changed or truncated download fails with `Checksum mismatch`, and these verified files may use the full-pickle fallback when wrapped, like `nitid1n`.
+- README: the detection table linked the `obj2coco` config and checkpoint for S/M/L/X while showing COCO-only numbers; it now links the `coco` config and the mirrored checkpoint.
 - The `studio` extra no longer caps `opentelemetry-api<1.46`; it now only excludes `opentelemetry-api==1.46.0`. The HTTP 500 from 0.11.0's notes happens only with `opentelemetry-api` 1.46.0 and FastAPI 0.165.1 or older; `opentelemetry-api` 1.46.1 and FastAPI 0.166.0 each fix it. Checked by starting Studio 0.11.0 in a clean environment with each combination: only 0.165.1 + 1.46.0 returned 500.
+
 ### Added
 
+- `tools/mirror_weights.py` and the `Weights release` workflow (`.github/workflows/weights-release.yml`, on `weights-v*` tags) build the weights release from upstream, refuse any file whose SHA-256 differs from the registry, publish it without ever overwriting an asset, and download it again to verify it. Guide: [docs/pretrained-weights.md](docs/pretrained-weights.md).
+- `tools/pypi_downloads.py` counts PyPI downloads of nitid from pypistats.org or BigQuery (by month, version, installer, OS, CI or country), and `docs/pypi-downloads.md` explains how to read them: most downloads are mirrors and robots, not installs.
 - CI: publishing a release now asks Nitidio/nitid-site to redeploy (`notify-site.yml`, `repository_dispatch` event `nitid-release`), so https://nitid.io/llms.txt and llms-full.txt show the new version, date and release history. See `docs/site-release-sync.md`.
 - CI: a weekly "Fresh install" workflow installs the latest published `nitid[studio]` without `uv.lock` and runs `scripts/verify_install.py`, so a broken release of a dependency shows up in a scheduled run and not in a bug report. A second, informational job says whether the `opentelemetry-api<1.46` cap can be removed.
 
@@ -273,7 +285,8 @@ from now on.
   default `runs/mlflow` is stored as SQLite instead of MLflow's file store,
   which MLflow 3 refuses by default.
 
-[Unreleased]: https://github.com/Nitidio/nitid/compare/v0.11.0...HEAD
+[Unreleased]: https://github.com/Nitidio/nitid/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/Nitidio/nitid/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/Nitidio/nitid/compare/v0.10.1...v0.11.0
 [0.10.1]: https://github.com/Nitidio/nitid/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/Nitidio/nitid/compare/v0.9.6...v0.10.0
