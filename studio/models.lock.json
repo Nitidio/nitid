@@ -27,8 +27,8 @@
         "LICENSE"
       ],
       "hostable": true,
-      "hostable_reason": "Passes the gate: Apache-2.0 allowlisted, pinned release tag, sha256 verified, LICENSE carried. A legal decision by the owner is still required.",
-      "notes": "Registered in dfine/utils/downloads.py since decision D8 (2026-11-19): nitid1n detection downloads this COCO-only checkpoint (no Objects365 variant) and verifies the SHA-256 above."
+      "hostable_reason": "Passes the gate: Apache-2.0 allowlisted, pinned release tag, sha256 verified, LICENSE carried. Owner decision 2026-12-17 (ADR-0007): hosted, byte for byte, in the Nitidio/nitid GitHub Release weights-v1.",
+      "notes": "Registered in dfine/utils/downloads.py since decision D8 (2026-11-19): nitid1n detection downloads this COCO-only checkpoint (no Objects365 variant) and verifies the SHA-256 above. Since nitid 0.12.0 dfine/utils/downloads.py downloads this file from its mirror https://github.com/Nitidio/nitid/releases/download/weights-v1/dfine_n_coco.pth (same sha256); url above stays the upstream provenance."
     },
     {
       "id": "dfine-s-coco",
@@ -55,7 +55,8 @@
         "LICENSE"
       ],
       "hostable": true,
-      "hostable_reason": "Passes the gate: Apache-2.0 allowlisted, pinned release tag, sha256 verified, LICENSE carried. A legal decision by the owner is still required."
+      "hostable_reason": "Passes the gate: Apache-2.0 allowlisted, pinned release tag, sha256 verified, LICENSE carried. Owner decision 2026-12-17 (ADR-0007): hosted, byte for byte, in the Nitidio/nitid GitHub Release weights-v1.",
+      "notes": "Since nitid 0.12.0 dfine/utils/downloads.py downloads this file from its mirror https://github.com/Nitidio/nitid/releases/download/weights-v1/dfine_s_coco.pth (same sha256); url above stays the upstream provenance."
     },
     {
       "id": "dfine-m-coco",
@@ -82,7 +83,8 @@
         "LICENSE"
       ],
       "hostable": true,
-      "hostable_reason": "Passes the gate: Apache-2.0 allowlisted, pinned release tag, sha256 verified, LICENSE carried. A legal decision by the owner is still required."
+      "hostable_reason": "Passes the gate: Apache-2.0 allowlisted, pinned release tag, sha256 verified, LICENSE carried. Owner decision 2026-12-17 (ADR-0007): hosted, byte for byte, in the Nitidio/nitid GitHub Release weights-v1.",
+      "notes": "Since nitid 0.12.0 dfine/utils/downloads.py downloads this file from its mirror https://github.com/Nitidio/nitid/releases/download/weights-v1/dfine_m_coco.pth (same sha256); url above stays the upstream provenance."
     },
     {
       "id": "dfine-l-coco",
@@ -109,7 +111,8 @@
         "LICENSE"
       ],
       "hostable": true,
-      "hostable_reason": "Passes the gate: Apache-2.0 allowlisted, pinned release tag, sha256 verified, LICENSE carried. A legal decision by the owner is still required."
+      "hostable_reason": "Passes the gate: Apache-2.0 allowlisted, pinned release tag, sha256 verified, LICENSE carried. Owner decision 2026-12-17 (ADR-0007): hosted, byte for byte, in the Nitidio/nitid GitHub Release weights-v1.",
+      "notes": "Since nitid 0.12.0 dfine/utils/downloads.py downloads this file from its mirror https://github.com/Nitidio/nitid/releases/download/weights-v1/dfine_l_coco.pth (same sha256); url above stays the upstream provenance."
     },
     {
       "id": "dfine-x-coco",
@@ -136,7 +139,8 @@
         "LICENSE"
       ],
       "hostable": true,
-      "hostable_reason": "Passes the gate: Apache-2.0 allowlisted, pinned release tag, sha256 verified, LICENSE carried. A legal decision by the owner is still required."
+      "hostable_reason": "Passes the gate: Apache-2.0 allowlisted, pinned release tag, sha256 verified, LICENSE carried. Owner decision 2026-12-17 (ADR-0007): hosted, byte for byte, in the Nitidio/nitid GitHub Release weights-v1.",
+      "notes": "Since nitid 0.12.0 dfine/utils/downloads.py downloads this file from its mirror https://github.com/Nitidio/nitid/releases/download/weights-v1/dfine_x_coco.pth (same sha256); url above stays the upstream provenance."
     },
     {
       "id": "dfine-s-obj2coco",

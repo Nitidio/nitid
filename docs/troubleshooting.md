@@ -118,8 +118,13 @@ uv run nitid download model=nitid1s task=detect output=models force=true
 
 Detection, instance segmentation, and semantic segmentation all use the same
 public model names (`nitid1n`, `nitid1s`, `nitid1m`, `nitid1l`,
-`nitid1x`) with an explicit `task=...`. `nitid1n` is available only for
-`task=segment` and `task=semantic`.
+`nitid1x`) with an explicit `task=...`.
+
+`Checksum mismatch for downloaded checkpoint` means the file that arrived is not the one nitid
+pins (a proxy that rewrites downloads, or a truncated file). Retry; if it persists, check the file
+with `SHA256SUMS` as shown in [Pretrained weights](pretrained-weights.md). Detection weights come
+from `github.com/Nitidio/nitid` (release `weights-v1`), so a firewall must allow `github.com`
+and `release-assets.githubusercontent.com`.
 
 ## Checkpoint gives `KeyError: 'config'`
 

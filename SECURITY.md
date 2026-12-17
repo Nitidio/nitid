@@ -4,8 +4,8 @@
 
 | Version | Security fixes |
 |---------|----------------|
-| 0.11.x  | Yes            |
-| < 0.11  | No             |
+| 0.12.x  | Yes            |
+| < 0.12  | No             |
 
 Only the latest minor release is supported. While nitid is on 0.x, upgrading to
 it is the way to receive security fixes; the CHANGELOG lists what changes
