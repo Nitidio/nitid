@@ -257,7 +257,7 @@ all 300 queries, which evaluates to 0.0 mAP. The bug is in the GPU plugin, so
 an IR exported with any nitid version works once the runtime is upgraded.
 Keeping the model on FP32 (`INFERENCE_PRECISION_HINT: "f32"`) also avoids it,
 at about 3.4 times the latency. See
-[#52](https://github.com/Nitidio/nitid/issues/52).
+[the commit that raised the minimum version](https://github.com/Nitidio/nitid/commit/27cd50d).
 
 ## TorchScript
 

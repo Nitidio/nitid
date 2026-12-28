@@ -133,7 +133,7 @@ reports:
   same for every query, is a broken computation: its latency is replaced by
   "invalid" and the run is listed under "Invalid outputs". OpenVINO 2026.2.1
   did this for `nitid1m` on Intel GPUs with FP16
-  ([#52](https://github.com/Nitidio/nitid/issues/52)).
+  ([fix](https://github.com/Nitidio/nitid/commit/27cd50d)).
 
 Results go to `results.json`, stamped with the CPU, devices, driver packages,
 library versions and weight hashes, and to a `results.md` summary.

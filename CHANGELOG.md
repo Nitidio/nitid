@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Docs: the note about the OpenVINO 2026.2.1 GPU bug in `docs/export.md` and `docs/deployment.md` linked an unrelated pull request (#52); it now links the commit that raised the minimum OpenVINO version. The CUDA and Intel guide names the OpenVINO version that `uv.lock` installs (2026.4.1), and a unit test keeps the two in step.
+
 ## [0.12.0] - 2026-12-17
 
 The default COCO detection weights now download from nitid's own GitHub Release instead of the
