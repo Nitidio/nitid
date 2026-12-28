@@ -104,7 +104,7 @@ Python (3.10 to 3.13) if the system one is not supported. On Linux x86_64
 with Python 3.10 to 3.12 the lock pins PyTorch `2.5.1+cu121` and torchvision
 `0.20.1+cu121` from the PyTorch CUDA 12.1 index; Python 3.13 takes PyTorch
 `2.13.0` and torchvision `0.28.0` from PyPI, whose Linux wheels are CUDA builds
-as well; the OpenVINO extra resolves to OpenVINO 2026.2.
+as well; the OpenVINO extra resolves to OpenVINO 2026.4.1.
 
 Check the installation:
 
@@ -779,7 +779,7 @@ prints `OpenVINO IR export saved to ...`.
 
 | Step | Status |
 |------|--------|
-| Install with `uv sync`, PyTorch 2.5.1+cu121, OpenVINO 2026.2 | Run on Ubuntu 24.04 |
+| Install with `uv sync`, PyTorch 2.5.1+cu121, OpenVINO 2026.2 | Run on Ubuntu 24.04, before the lock moved to OpenVINO 2026.4.1; not repeated with it |
 | Anonymous `git clone`, automatic COCO-mini download, and the PyPI route in [Without a clone](#without-a-clone) | Run on Ubuntu (CPU), 2026-10-10, with nitid 0.9.2 |
 | Python 3.13 environment: PyTorch 2.13.0+cu130, built for sm_75 to sm_120 | Install and test suite run on the CPU; not run on a GPU |
 | COCO-mini dataset and checkpoint paths in `NITID(...)` | Steps B3 to B7 re-run as written on the Core Ultra 5 225H (2026-10-05): two epochs, mAP50-95 0.60 on the 32 validation images |
